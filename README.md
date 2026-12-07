@@ -1,37 +1,24 @@
 # ndb-eauction
 
-Online auction platform: MongoDB (main store), Redis (cache, sessions, locks), Elasticsearch (search), ClickHouse (analytics).
+Elektroninių aukcionų sistema, kuriama Nereliacinių duomenų bazių kursui.
+Naudojamos duomenų bazės: MongoDB (pagrindiniai duomenys), Redis (sesijos, podėlis, užraktai), ClickHouse (analitika).
 
-## Structure
-
-```
-backend/          Python API
-  app/
-    main.py       app entry point
-    config.py     connection settings (env vars)
-    routes/       API endpoints
-    services/     business logic
-    db/           database clients
-    models/       data schemas
-  tests/
-frontend/         plain HTML/CSS/JS client
-docker/           database init scripts
-docs/             task description, API docs
-docker-compose.yml
-```
-
-## Running
+## Paleidimas
 
 ```bash
-# databases
-docker compose up -d
+docker compose up -d              # paleidžia MongoDB, Redis ir ClickHouse
 
-# backend
 cd backend
-python -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload    # API docs at http://localhost:8000/docs
+python seed.py                    # vieną kartą, sukuria kategorijas
+uvicorn main:app --reload         # API dokumentacija: http://localhost:8000/docs
 
-# frontend: open frontend/index.html, or
-python -m http.server 5500 -d frontend
+# klientinė dalis (React + Ant Design), kitame terminale
+cd frontend
+npm install                       # vieną kartą
+npm run dev                       # http://localhost:5173
 ```
+
+Prisijungus gaunamas raktas (token). Swagger puslapyje paspauskite **Authorize** ir įklijuokite jį, kad galėtumėte kviesti endpointus, kuriems reikia prisijungimo.

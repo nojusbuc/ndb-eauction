@@ -1,40 +1,23 @@
 services:
   mongo:
     image: mongo:7
-    command: ["--replSet", "rs0", "--bind_ip_all"]
     ports: ["27017:27017"]
     volumes: [mongo-data:/data/db]
-    # Initialises the single-node replica set (needed for transactions)
-    healthcheck:
-      test: mongosh --quiet --eval "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }"
-      interval: 5s
-      retries: 20
 
   redis:
     image: redis:7
     ports: ["6379:6379"]
 
-  elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
-    environment:
-      - discovery.type=single-node
-      - xpack.security.enabled=false
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m
-    ports: ["9200:9200"]
-    volumes: [es-data:/usr/share/elasticsearch/data]
-
   clickhouse:
     image: clickhouse/clickhouse-server:24.8
     environment:
       - CLICKHOUSE_USER=default
-      - CLICKHOUSE_PASSWORD=
-      - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
-    ports: ["8123:8123", "9000:9000"]
+      - CLICKHOUSE_PASSWORD=clickhouse
+    ports: ["8123:8123"]
     volumes:
       - ch-data:/var/lib/clickhouse
-      - ./docker/clickhouse:/docker-entrypoint-initdb.d
+      - ./docker/clickhouse:/docker-entrypoint-initdb.d  # creates the events table on first start
 
 volumes:
   mongo-data:
-  es-data:
   ch-data:
