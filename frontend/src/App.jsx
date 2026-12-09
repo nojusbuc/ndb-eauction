@@ -6,6 +6,8 @@ import Auctions from "./pages/Auctions";
 import Auction from "./pages/Auction";
 import CreateAuction from "./pages/CreateAuction";
 import MyAuctions from "./pages/MyAuctions";
+import Orders from "./pages/Orders";
+import Watchlist from "./pages/Watchlist";
 
 export default function App() {
   const user = currentUser();
@@ -23,6 +25,8 @@ export default function App() {
         <Link to="/">Auctions</Link>
         {user && <Link to="/create">Create auction</Link>}
         {user && <Link to="/my-auctions">My auctions</Link>}
+        {user && <Link to="/orders">My orders</Link>}
+        {user && <Link to="/watchlist">Watchlist</Link>}
         {user ? (
           <>
             {user.name} <Button onClick={logout}>Logout</Button>
@@ -38,6 +42,8 @@ export default function App() {
         <Route path="/auctions/:id" element={<Auction />} />
         <Route path="/create" element={<CreateAuction />} />
         <Route path="/my-auctions" element={<MyAuctions />} />
+        <Route path="/orders" element={<Orders />} />
+        <Route path="/watchlist" element={<Watchlist />} />
       </Routes>
     </div>
   );
