@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes import auctions, categories, users
+from routes import auctions, categories, users, bids
 
 app = FastAPI(title="E-Auction API")
 
@@ -11,3 +11,4 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.include_router(users.router)
 app.include_router(categories.router)
 app.include_router(auctions.router)
+app.include_router(bids.router)
