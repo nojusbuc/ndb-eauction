@@ -4,7 +4,7 @@ import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes import auctions, bids, categories, orders, users, watchlist
+from routes import auctions, bids, categories, orders, reviews, users, watchlist
 from routes.orders import close_expired_auctions
 
 app = FastAPI(title="E-Auction API")
@@ -17,6 +17,7 @@ app.include_router(auctions.router)
 app.include_router(bids.router)
 app.include_router(orders.router)
 app.include_router(watchlist.router)
+app.include_router(reviews.router)
 
 
 def closing_loop():
