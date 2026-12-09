@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Descriptions, InputNumber, Space, Table } from "antd";
+import { Button, Descriptions, InputNumber, Space, Table, message } from "antd";
 import { useParams } from "react-router-dom";
 import { api, currentUser } from "../api";
 
@@ -21,14 +21,28 @@ export default function Auction() {
   }, [id]);
 
   async function bid() {
-    await api("/auctions/" + id + "/bids", "POST", { amount });
-    setAmount(null);
-    load();
+    try {
+      await api("/auctions/" + id + "/bids", "POST", { amount });
+      setAmount(null);
+      load();
+    } catch (e) {
+      message.error(e.message); // e.g. "Bid must be at least 11.0"
+    }
+  }
+
+  async function watch() {
+    try {
+      await api("/watchlist/" + id, "POST");
+      message.success("Added to watchlist");
+    } catch (e) {
+      message.error(e.message);
+    }
   }
 
   if (!auction) return null;
 
-  const minBid = auction.currentPrice + auction.bidIncrement;
+  // First bid may equal the start price, later bids must beat the price by the increment
+  const minBid = auction.bidCount === 0 ? auction.startPrice : auction.currentPrice + auction.bidIncrement;
   const canBid = user && auction.status === "active" && auction.sellerId !== user._id;
 
   const bidColumns = [
@@ -52,6 +66,8 @@ export default function Auction() {
           <Descriptions.Item key={key} label={key}>{value}</Descriptions.Item>
         ))}
       </Descriptions>
+
+      {user && <Button onClick={watch} style={{ marginBottom: 16 }}>Watch</Button>}
 
       {canBid && (
         <Space>
