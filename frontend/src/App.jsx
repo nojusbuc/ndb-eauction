@@ -8,6 +8,7 @@ import CreateAuction from "./pages/CreateAuction";
 import MyAuctions from "./pages/MyAuctions";
 import Orders from "./pages/Orders";
 import Watchlist from "./pages/Watchlist";
+import User from "./pages/User";
 
 export default function App() {
   const user = currentUser();
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/my-auctions" element={<MyAuctions />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/watchlist" element={<Watchlist />} />
+        <Route path="/users/:id" element={<User />} />
       </Routes>
     </div>
   );

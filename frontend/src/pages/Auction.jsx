@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Descriptions, InputNumber, Space, Table, message } from "antd";
 import { useParams } from "react-router-dom";
 import { api, currentUser } from "../api";
+import { Link, useParams } from "react-router-dom";
 
 export default function Auction() {
   const { id } = useParams();
@@ -62,6 +63,7 @@ export default function Auction() {
         <Descriptions.Item label="Bids">{auction.bidCount}</Descriptions.Item>
         <Descriptions.Item label="Ends">{new Date(auction.endAt).toLocaleString()}</Descriptions.Item>
         <Descriptions.Item label="Status">{auction.status}</Descriptions.Item>
+        <Descriptions.Item label="Seller"><Link to={"/users/" + auction.sellerId}>Profile</Link></Descriptions.Item>
         {Object.entries(auction.attributes).map(([key, value]) => (
           <Descriptions.Item key={key} label={key}>{value}</Descriptions.Item>
         ))}
