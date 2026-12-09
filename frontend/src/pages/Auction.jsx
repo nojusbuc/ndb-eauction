@@ -1,17 +1,41 @@
 import { useEffect, useState } from "react";
-import { Descriptions } from "antd";
+import { Button, Descriptions, InputNumber, Space, Table } from "antd";
 import { useParams } from "react-router-dom";
-import { api } from "../api";
+import { api, currentUser } from "../api";
 
 export default function Auction() {
   const { id } = useParams();
   const [auction, setAuction] = useState(null);
+  const [amount, setAmount] = useState(null);
+  const user = currentUser();
 
-  useEffect(() => {
+  function load() {
     api("/auctions/" + id).then(setAuction);
+  }
+
+  // Load now and then refresh every 3 seconds so new bids from others show up
+  useEffect(() => {
+    load();
+    const timer = setInterval(load, 3000);
+    return () => clearInterval(timer);
   }, [id]);
 
+  async function bid() {
+    await api("/auctions/" + id + "/bids", "POST", { amount });
+    setAmount(null);
+    load();
+  }
+
   if (!auction) return null;
+
+  const minBid = auction.currentPrice + auction.bidIncrement;
+  const canBid = user && auction.status === "active" && auction.sellerId !== user._id;
+
+  const bidColumns = [
+    { title: "Bidder", dataIndex: "bidderName" },
+    { title: "Amount", dataIndex: "amount" },
+    { title: "Time", dataIndex: "createdAt", render: (t) => new Date(t).toLocaleString() },
+  ];
 
   return (
     <>
@@ -28,6 +52,17 @@ export default function Auction() {
           <Descriptions.Item key={key} label={key}>{value}</Descriptions.Item>
         ))}
       </Descriptions>
+
+      {canBid && (
+        <Space>
+          <InputNumber value={amount} onChange={setAmount} placeholder={"min " + minBid} style={{ width: 150 }} />
+          <Button type="primary" onClick={bid}>Place bid</Button>
+          {auction.leaderId === user._id && "You are the highest bidder"}
+        </Space>
+      )}
+
+      <h3>Last bids</h3>
+      <Table rowKey="createdAt" dataSource={auction.topBids} columns={bidColumns} pagination={false} />
     </>
   );
 }
