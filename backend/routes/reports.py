@@ -34,13 +34,13 @@ def user_names():
 
 @router.get("/reports/daily")
 def daily():
-    """New users and new auctions per day."""
+    """New users and new auctions per day, read from daily_stats (filled by a materialized view, see init.sql)."""
     def compute():
+        # sum() is still needed: SummingMergeTree adds rows of the same day together only when it
+        # merges parts in the background, so a day can still be split over several rows
         return run("""
-            SELECT toDate(event_time) AS day,
-                   countIf(event_type = 'user_registered') AS new_users,
-                   countIf(event_type = 'auction_created') AS new_auctions
-            FROM events
+            SELECT day, sum(new_users) AS new_users, sum(new_auctions) AS new_auctions
+            FROM daily_stats
             GROUP BY day ORDER BY day
         """)
     return cached("daily", compute)
