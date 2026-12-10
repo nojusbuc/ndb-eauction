@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Input, Modal, Rate, Table, Tag, message } from "antd";
 import { Link } from "react-router-dom";
 import { api, currentUser } from "../api";
+import { StatusTag } from "../common";
 
 // Orders where I am the buyer or the seller.
 // Buyer: Pay (pending) -> Complete (paid). After completed, both sides can leave a review.
@@ -38,7 +39,10 @@ export default function Orders() {
   const columns = [
     { title: "Item", dataIndex: "title" },
     { title: "Price", dataIndex: "price" },
-    { title: "My role", render: (_, o) => (o.buyerId === myId ? "Buyer" : "Seller") },
+    {
+      title: "My role",
+      render: (_, o) => (o.buyerId === myId ? <Tag color="purple">Buyer</Tag> : <Tag color="cyan">Seller</Tag>),
+    },
     {
       title: "Other side",
       render: (_, o) => {
@@ -46,7 +50,7 @@ export default function Orders() {
         return <Link to={"/users/" + otherId}>Profile</Link>;
       },
     },
-    { title: "Status", dataIndex: "status", render: (s) => <Tag>{s}</Tag> },
+    { title: "Status", dataIndex: "status", render: (s) => <StatusTag status={s} /> },
     {
       title: "Action",
       render: (_, o) => {

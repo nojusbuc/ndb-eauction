@@ -115,7 +115,7 @@ def main():
         top_bids = [dict(b) for b in reversed(auction_bids)][:5]  # newest first, like bids.py does
         bids.extend(auction_bids)
         auctions.append({
-            "_id": auction_id, "sellerId": seller_id, "title": title, "description": "Demo auction",
+            "_id": auction_id, "sellerId": seller_id, "sellerName": seller["name"] + " " + seller["surname"], "title": title, "description": "Demo auction",
             "categoryId": category_id, "attributes": fake_attributes(category),
             "images": [], "startPrice": start_price, "bidIncrement": increment, "endAt": end,
             "currentPrice": price, "bidCount": len(auction_bids),
@@ -150,7 +150,8 @@ def main():
     # --- demo auction: no bids, ends in 10 minutes, so you can bid live and watch it close ---
     demo_id, demo_seller, demo_category = ObjectId(), users[0], categories[0]
     auctions.append({
-        "_id": demo_id, "sellerId": str(demo_seller["_id"]), "title": "DEMO: ends in 10 minutes",
+        "_id": demo_id, "sellerId": str(demo_seller["_id"]),
+        "sellerName": demo_seller["name"] + " " + demo_seller["surname"], "title": "DEMO: ends in 10 minutes",
         "description": "Bid on this one during the demo", "categoryId": str(demo_category["_id"]),
         "attributes": {"condition": "new"}, "images": [], "startPrice": 20.0, "bidIncrement": 1.0,
         "endAt": NOW + timedelta(minutes=10), "currentPrice": 20.0, "bidCount": 0, "leaderId": None,

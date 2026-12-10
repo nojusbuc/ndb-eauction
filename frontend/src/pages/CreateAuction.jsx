@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
-import { Button, DatePicker, Form, Input, InputNumber, Select } from "antd";
+import { Button, Form, Input, InputNumber, Select, Space } from "antd";
 import { useNavigate } from "react-router-dom";
 import { api } from "../api";
+
+// Prefilled so a demo auction can be created with a few clicks (it ends in 5 minutes)
+const DEFAULTS = { startPrice: 10, bidIncrement: 1, days: 0, hours: 0, minutes: 5 };
 
 export default function CreateAuction() {
   const [categories, setCategories] = useState([]);
@@ -13,10 +16,13 @@ export default function CreateAuction() {
   }, []);
 
   async function submit(values) {
+    const { days, hours, minutes, image, ...rest } = values;
+    // The backend wants an end time, so turn "ends in" into a date: now + duration
+    const durationMs = (((days || 0) * 24 + (hours || 0)) * 60 + (minutes || 0)) * 60 * 1000;
     const auction = await api("/auctions", "POST", {
-      ...values,
-      images: values.image ? [values.image] : [],
-      endAt: values.endAt.toISOString(),
+      ...rest,
+      images: image ? [image] : [],
+      endAt: new Date(Date.now() + durationMs).toISOString(),
     });
     navigate("/auctions/" + auction._id);
   }
@@ -24,7 +30,7 @@ export default function CreateAuction() {
   return (
     <>
       <h2>Create auction</h2>
-      <Form onFinish={submit}>
+      <Form onFinish={submit} initialValues={DEFAULTS} layout="vertical" style={{ maxWidth: 500 }}>
         <Form.Item name="title" label="Title">
           <Input />
         </Form.Item>
@@ -38,7 +44,7 @@ export default function CreateAuction() {
           />
         </Form.Item>
 
-        {/* Attr fields come from the selected category */}
+        {/* Attribute fields come from the selected category */}
         {category?.attributes.map((name) => (
           <Form.Item key={name} name={["attributes", name]} label={name}>
             <Input />
@@ -48,16 +54,28 @@ export default function CreateAuction() {
         <Form.Item name="image" label="Image URL">
           <Input />
         </Form.Item>
-        <Form.Item name="startPrice" label="Start price">
-          <InputNumber />
+        <Space>
+          <Form.Item name="startPrice" label="Start price">
+            <InputNumber min={0} />
+          </Form.Item>
+          <Form.Item name="bidIncrement" label="Bid increment">
+            <InputNumber min={0} />
+          </Form.Item>
+        </Space>
+        <Form.Item label="Ends in">
+          <Space>
+            <Form.Item name="days" noStyle>
+              <InputNumber min={0} suffix="days" style={{ width: 110 }} />
+            </Form.Item>
+            <Form.Item name="hours" noStyle>
+              <InputNumber min={0} suffix="hours" style={{ width: 110 }} />
+            </Form.Item>
+            <Form.Item name="minutes" noStyle>
+              <InputNumber min={0} suffix="min" style={{ width: 110 }} />
+            </Form.Item>
+          </Space>
         </Form.Item>
-        <Form.Item name="bidIncrement" label="Bid increment">
-          <InputNumber />
-        </Form.Item>
-        <Form.Item name="endAt" label="Ends at">
-          <DatePicker showTime />
-        </Form.Item>
-        <Button htmlType="submit">Create</Button>
+        <Button type="primary" htmlType="submit">Create</Button>
       </Form>
     </>
   );
