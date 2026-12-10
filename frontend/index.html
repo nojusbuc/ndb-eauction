@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <title>E-Auction</title>
+  <style>
+    body { margin: 0; }
+    /* Auction list rows: the whole row opens the auction, and the color shows how it relates to me */
+    .clickable-row { cursor: pointer; }
+    .row-mine > td { background: #e6f4ff !important; }    /* blue: my auction */
+    .row-leading > td { background: #f6ffed !important; } /* green: I am the highest bidder */
+    .row-outbid > td { background: #fff1f0 !important; }  /* red: I bid, someone bid more */
+  </style>
 </head>
 <body>
   <div id="root"></div>

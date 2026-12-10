@@ -64,6 +64,12 @@ def place_bid(auction_id: str, body: BidBody, user=Depends(get_current_user)):
     return {"ok": True, "currentPrice": body.amount}
 
 
+@router.get("/me/bids")
+def my_bid_auctions(user=Depends(get_current_user)):
+    """Ids of the auctions I have bid on (the frontend highlights them in the list)."""
+    return db.bids.distinct("auctionId", {"bidderId": str(user["_id"])})
+
+
 @router.get("/auctions/{auction_id}/bids")
 def list_bids(auction_id: str):
     """Full bid history of an auction, newest first."""

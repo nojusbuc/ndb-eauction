@@ -25,6 +25,7 @@ def create_indexes():
     db.auctions.create_index([("status", 1), ("categoryId", 1), ("endAt", 1)])  # list with category filter
     db.auctions.create_index([("sellerId", 1), ("createdAt", -1)])  # a seller's auctions
     db.bids.create_index([("auctionId", 1), ("createdAt", -1)])  # bid history, newest first
+    db.bids.create_index("bidderId")  # auctions I bid on (/me/bids)
     db.orders.create_index("buyerId")  # my orders: the $or query uses both indexes
     db.orders.create_index("sellerId")
     db.watchlist.create_index([("userId", 1), ("auctionId", 1)], unique=True)  # one row per user + auction

@@ -57,6 +57,7 @@ def create_auction(body: AuctionBody, user=Depends(get_current_user)):
     auction = body.model_dump()
     auction.update({
         "sellerId": str(user["_id"]),
+        "sellerName": user["name"] + " " + user["surname"],  # copied, so the list needs no extra query
         "currentPrice": body.startPrice,
         "bidCount": 0,
         "leaderId": None,
