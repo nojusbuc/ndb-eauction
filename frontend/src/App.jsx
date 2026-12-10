@@ -36,7 +36,6 @@ export default function App() {
           </>
         ) : (
           <Link to="/login">Login</Link>
-          
         )}
       </Space>
 

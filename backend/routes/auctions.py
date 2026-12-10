@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.encoders import jsonable_encoder
 from pydantic import AwareDatetime, BaseModel
 
 from auth import get_current_user
@@ -86,8 +87,9 @@ def get_auction(auction_id: str):
     if cached:
         return json.loads(cached)
 
-    auction = auction_to_json(find_auction(auction_id))
-    r.set(f"auction:{auction_id}", json.dumps(auction, default=str), ex=30)
+    # jsonable_encoder turns dates into ISO strings, the same format FastAPI returns without the cache
+    auction = jsonable_encoder(auction_to_json(find_auction(auction_id)))
+    r.set(f"auction:{auction_id}", json.dumps(auction), ex=30)
     return auction
 
 

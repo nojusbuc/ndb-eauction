@@ -25,14 +25,11 @@ ATTR_VALUES = {
     "size": ["S", "M", "L", "XL"],
 }
 
-def fake_attributes(category):
-    """Random values for the attributes that this category lists."""
-    return {name: random.choice(ATTR_VALUES[name]) for name in category["attributes"]}
-
 
 def fake_attributes(category):
     """Random values for the attributes that this category lists."""
     return {name: random.choice(ATTR_VALUES[name]) for name in category["attributes"]}
+
 
 # People bid more in the evening: used to make the "bids by hour" report look realistic
 HOUR_WEIGHT = [0.1] * 7 + [0.3] * 3 + [0.5] * 6 + [0.8] * 3 + [1.0] * 5
@@ -102,12 +99,12 @@ def main():
         seller_id, category_id = str(seller["_id"]), str(category["_id"])
         bidders = [u for u in users if u is not seller]
 
-        # bids: times sorted, price goes up with every bid
+        # bids: times sorted, every bid is at least price + increment (same rule as bids.py)
         price, leader, auction_bids = start_price, None, []
         times = sorted(random_time(created, window_end) for _ in range(random.choice([0, 2, 3, 4, 5, 6, 8, 10])))
-        for i, t in enumerate(times):
+        for t in times:
             bidder = random.choice(bidders)
-            price = start_price if i == 0 else price + increment * random.randint(1, 3)
+            price = price + increment * random.randint(1, 3)
             leader = bidder
             auction_bids.append({"auctionId": str(auction_id), "bidderId": str(bidder["_id"]),
                                  "bidderName": bidder["name"], "amount": price, "createdAt": t})

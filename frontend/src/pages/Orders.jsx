@@ -11,7 +11,7 @@ export default function Orders() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const user = currentUser();
-  const myId = user && (user._id || user.id);
+  const myId = user._id;
 
   async function load() {
     setOrders(await api("/orders"));
@@ -21,25 +21,18 @@ export default function Orders() {
     load();
   }, []);
 
+  // Errors from the backend are shown as a popup by api()
   async function act(orderId, action) {
-    try {
-      await api(`/orders/${orderId}/${action}`, "POST");
-      load();
-    } catch (e) {
-      message.error(e.message);
-    }
+    await api(`/orders/${orderId}/${action}`, "POST");
+    load();
   }
 
   async function sendReview() {
-    try {
-      await api(`/orders/${reviewOrder._id}/review`, "POST", { rating, comment });
-      message.success("Review saved");
-      setReviewOrder(null);
-      setComment("");
-      setRating(5);
-    } catch (e) {
-      message.error(e.message); // e.g. "You already reviewed this order"
-    }
+    await api(`/orders/${reviewOrder._id}/review`, "POST", { rating, comment }); // e.g. "You already reviewed this order"
+    message.success("Review saved");
+    setReviewOrder(null);
+    setComment("");
+    setRating(5);
   }
 
   const columns = [
@@ -68,6 +61,7 @@ export default function Orders() {
 
   return (
     <>
+      <h2>My orders</h2>
       <Table rowKey="_id" dataSource={orders} columns={columns} pagination={false} />
       <Modal
         title={reviewOrder && "Review: " + reviewOrder.title}

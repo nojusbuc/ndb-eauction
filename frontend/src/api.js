@@ -16,7 +16,7 @@ export async function api(path, method = "GET", body = null) {
   const data = await res.json();
   if (!res.ok) {
     message.error(typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
-    throw new Error(data.detail);
+    throw new Error("Request failed: " + path);
   }
   return data;
 }
