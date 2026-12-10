@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Descriptions, InputNumber, Space, Table, message } from "antd";
-import { useParams } from "react-router-dom";
-import { api, currentUser } from "../api";
 import { Link, useParams } from "react-router-dom";
+import { api, currentUser } from "../api";
 
 export default function Auction() {
   const { id } = useParams();
@@ -21,29 +20,22 @@ export default function Auction() {
     return () => clearInterval(timer);
   }, [id]);
 
+  // If the backend rejects the bid (e.g. "Bid must be at least 11.0"), api() shows the error popup
   async function bid() {
-    try {
-      await api("/auctions/" + id + "/bids", "POST", { amount });
-      setAmount(null);
-      load();
-    } catch (e) {
-      message.error(e.message); // e.g. "Bid must be at least 11.0"
-    }
+    await api("/auctions/" + id + "/bids", "POST", { amount });
+    setAmount(null);
+    load();
   }
 
   async function watch() {
-    try {
-      await api("/watchlist/" + id, "POST");
-      message.success("Added to watchlist");
-    } catch (e) {
-      message.error(e.message);
-    }
+    await api("/watchlist/" + id, "POST");
+    message.success("Added to watchlist");
   }
 
   if (!auction) return null;
 
-  // First bid may equal the start price, later bids must beat the price by the increment
-  const minBid = auction.bidCount === 0 ? auction.startPrice : auction.currentPrice + auction.bidIncrement;
+  // Same rule as the backend (routes/bids.py): every bid must be at least price + increment
+  const minBid = auction.currentPrice + auction.bidIncrement;
   const canBid = user && auction.status === "active" && auction.sellerId !== user._id;
 
   const bidColumns = [
