@@ -4,6 +4,7 @@ import time
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from db import create_indexes
 from routes import auctions, bids, categories, orders, reports, reviews, users, watchlist
 from routes.orders import close_expired_auctions
 
@@ -32,5 +33,6 @@ def closing_loop():
 
 
 @app.on_event("startup")
-def start_closing_loop():
+def startup():
+    create_indexes()
     threading.Thread(target=closing_loop, daemon=True).start()
