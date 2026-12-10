@@ -3,6 +3,8 @@ import time
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pymongo.errors import DuplicateKeyError
 
 from db import create_indexes
 from routes import auctions, bids, categories, orders, reports, reviews, users, watchlist
@@ -11,6 +13,13 @@ from routes.orders import close_expired_auctions
 app = FastAPI(title="E-Auction API")
 
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+
+@app.exception_handler(DuplicateKeyError)
+def duplicate_key(request, exc):
+    """A unique index (see create_indexes in db.py) rejected an insert, e.g. two registrations
+    with the same email at the same moment. Answer 400 instead of a 500 server error."""
+    return JSONResponse(status_code=400, content={"detail": "Already exists"})
 
 app.include_router(users.router)
 app.include_router(categories.router)

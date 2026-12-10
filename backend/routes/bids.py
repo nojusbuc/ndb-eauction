@@ -53,6 +53,9 @@ def place_bid(auction_id: str, body: BidBody, user=Depends(get_current_user)):
             }},
         })
         r.delete(f"auction:{auction_id}")  # the cached auction is now outdated
+        # Redis sorted set: auction id -> number of bids. ZINCRBY adds 1 to the score
+        # and Redis keeps the set ordered by score, so the top auctions are one ZREVRANGE away.
+        r.zincrby("trending", 1, auction_id)
     finally:
         r.delete(lock_key)
 

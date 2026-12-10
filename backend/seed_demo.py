@@ -61,9 +61,11 @@ def main():
     for name in ["users", "auctions", "bids", "orders", "reviews", "watchlist"]:
         db[name].delete_many({})
     ch.command("TRUNCATE TABLE events")
+    ch.command("TRUNCATE TABLE daily_stats")  # the materialized view's table is not emptied with events
     for pattern in ["session:*", "auction:*", "report:*"]:  # old sessions and cached data
         for key in r.scan_iter(pattern):
             r.delete(key)
+    r.delete("trending")
 
     # --- users ---
     password_hash = hash_password("demo123")  # hash once, every demo user has the same password
@@ -170,6 +172,10 @@ def main():
     db.orders.insert_many(orders)
     db.reviews.insert_many(reviews)
     db.watchlist.insert_many(watchlist)
+    # trending sorted set: score = number of bids, same as place_bid builds it with ZINCRBY
+    scores = {str(a["_id"]): a["bidCount"] for a in active if a["bidCount"] > 0}
+    if scores:
+        r.zadd("trending", scores)
     ch.insert("events", events,
               column_names=["event_time", "event_type", "user_id", "auction_id", "category_id", "amount"])
 

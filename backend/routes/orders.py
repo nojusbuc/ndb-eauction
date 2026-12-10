@@ -15,8 +15,14 @@ def close_expired_auctions():
     now = datetime.now(timezone.utc)
     for auction in db.auctions.find({"status": "active", "endAt": {"$lt": now}}):
         auction_id = str(auction["_id"])
-        db.auctions.update_one({"_id": auction["_id"]}, {"$set": {"status": "ended"}})
+        # The filter also checks status = "active". One update on one document is atomic in MongoDB,
+        # so if two backend processes close the same auction, only one of them changes it
+        # and only that one creates the order.
+        result = db.auctions.update_one({"_id": auction["_id"], "status": "active"}, {"$set": {"status": "ended"}})
+        if result.modified_count == 0:
+            continue  # already closed by someone else
         r.delete(f"auction:{auction_id}")  # cached copy still says "active"
+        r.zrem("trending", auction_id)  # ended auctions leave the trending list
 
         if auction["leaderId"]:  # someone bid, so there is a winner
             db.orders.insert_one({

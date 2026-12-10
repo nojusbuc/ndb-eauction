@@ -7,9 +7,11 @@ export default function Auctions() {
   const [auctions, setAuctions] = useState([]);
   const [categories, setCategories] = useState([]);
   const [categoryId, setCategoryId] = useState(null);
+  const [trending, setTrending] = useState([]);
 
   useEffect(() => {
     api("/categories").then(setCategories);
+    api("/auctions/trending").then(setTrending);
   }, []);
 
   useEffect(() => {
@@ -25,6 +27,8 @@ export default function Auctions() {
 
   return (
     <>
+      <h2>Most bids</h2>
+      <Table rowKey="_id" dataSource={trending} columns={columns} pagination={false} size="small" />
       <h2>Active auctions</h2>
       <Select
         placeholder="All categories"

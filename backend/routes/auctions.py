@@ -79,6 +79,16 @@ def list_auctions(categoryId: str | None = None):
     return [auction_to_json(a) for a in db.auctions.find(query).sort("endAt", 1).limit(100)]
 
 
+# Must be declared before /auctions/{auction_id}, otherwise "trending" would be read as an auction id
+@router.get("/auctions/trending")
+def trending_auctions():
+    """Top 10 active auctions by number of bids, read from the Redis sorted set "trending"."""
+    ids = r.zrevrange("trending", 0, 9)  # highest score first
+    found = {str(a["_id"]): a for a in db.auctions.find({"_id": {"$in": [ObjectId(i) for i in ids]}, "status": "active"})}
+    # $in returns documents in any order, so put them back in the Redis order
+    return [auction_to_json(found[i]) for i in ids if i in found]
+
+
 @router.get("/auctions/{auction_id}")
 def get_auction(auction_id: str):
     """The auction page polls this every few seconds, so it is cached in Redis for 30 s.
