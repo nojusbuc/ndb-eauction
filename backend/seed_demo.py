@@ -7,28 +7,44 @@ from bson import ObjectId
 
 from auth import hash_password
 from db import ch, db, r
+from images import make_image, save_image
 
 random.seed(1)  # same fake data on every run
 NOW = datetime.now(timezone.utc)
 
 FIRST = ["Jonas", "Petras", "Ona", "Rasa", "Tomas", "Ieva", "Lukas", "Greta", "Mantas", "Egle", "Darius", "Monika"]
 LAST = ["Kazlauskas", "Petrauskas", "Jankauskas", "Butkus", "Paulauskas", "Navickas", "Stankevicius", "Vasiliauskas"]
-TITLES = ["iPhone 13", "Samsung TV 55 inch", "Mountain bike", "Leather jacket", "Vintage watch", "Gaming laptop",
-          "Acoustic guitar", "Office chair", "Nike sneakers", "Canon camera", "Coffee machine", "Electric scooter"]
 COMMENTS = ["Great seller", "Fast delivery", "As described", "Good communication", "Would buy again", "Okay"]
-ATTR_VALUES = {
-    "brand": ["Apple", "Samsung", "Nike", "Sony", "Adidas"],
-    "model": ["Pro", "Basic", "Max", "Mini"],
-    "make": ["BMW", "Audi", "Toyota", "Volkswagen"],
-    "year": [2008, 2012, 2016, 2020],
-    "mileage": [30000, 90000, 150000, 220000],
-    "size": ["S", "M", "L", "XL"],
+
+# Items per category (names match seed.py), so a title always fits its category and attributes
+ITEMS = {
+    "Electronics": [("iPhone 13", {"brand": "Apple", "model": "iPhone 13"}),
+                    ("Samsung TV 55 inch", {"brand": "Samsung", "model": "QE55Q60"}),
+                    ("Gaming laptop", {"brand": "Lenovo", "model": "Legion 5"}),
+                    ("Canon camera", {"brand": "Canon", "model": "EOS 250D"}),
+                    ("Sony headphones", {"brand": "Sony", "model": "WH-1000XM4"})],
+    "Vehicles": [("BMW 320d", {"make": "BMW", "model": "320d"}),
+                 ("Audi A4", {"make": "Audi", "model": "A4"}),
+                 ("Toyota Corolla", {"make": "Toyota", "model": "Corolla"}),
+                 ("Volkswagen Golf", {"make": "Volkswagen", "model": "Golf"})],
+    "Fashion": [("Leather jacket", {"brand": "Zara"}), ("Nike sneakers", {"brand": "Nike"}),
+                ("Adidas hoodie", {"brand": "Adidas"}), ("Levi's jeans", {"brand": "Levi's"})],
+    "Other": [("Mountain bike", {}), ("Acoustic guitar", {}), ("Office chair", {}),
+              ("Coffee machine", {}), ("Vintage watch", {})],
 }
+START_PRICES = {"Electronics": (50, 800), "Vehicles": (1500, 12000), "Fashion": (10, 150), "Other": (20, 400)}
 
 
-def fake_attributes(category):
-    """Random values for the attributes that this category lists."""
-    return {name: random.choice(ATTR_VALUES[name]) for name in category["attributes"]}
+def fake_item(category):
+    """A random title and matching attributes for this category."""
+    title, attributes = random.choice(ITEMS[category["name"]])
+    attributes = dict(attributes)  # copy, the values below differ per auction
+    if category["name"] == "Vehicles":
+        attributes.update(year=random.choice([2008, 2012, 2016, 2020]),
+                          mileage=random.choice([30000, 90000, 150000, 220000]))
+    if category["name"] == "Fashion":
+        attributes["size"] = random.choice(["S", "M", "L", "XL"])
+    return title, attributes
 
 
 # People bid more in the evening: used to make the "bids by hour" report look realistic
@@ -50,7 +66,7 @@ def random_time(start, end):
 
 
 def main():
-    if input("This DELETES all users, auctions, bids, orders, reviews, watchlist and events. Type yes: ") != "yes":
+    if input("This DELETES all users, auctions, images, bids, orders, reviews, watchlist and events. Type yes: ") != "yes":
         return
     categories = list(db.categories.find())
     if not categories:
@@ -58,7 +74,7 @@ def main():
         return
 
     # --- wipe old data (categories stay) ---
-    for name in ["users", "auctions", "bids", "orders", "reviews", "watchlist"]:
+    for name in ["users", "auctions", "bids", "orders", "reviews", "watchlist", "fs.files", "fs.chunks"]:  # fs.* = GridFS images
         db[name].delete_many({})
     ch.command("TRUNCATE TABLE events")
     ch.command("TRUNCATE TABLE daily_stats")  # the materialized view's table is not emptied with events
@@ -86,9 +102,9 @@ def main():
         ended = n < 60  # 60 finished auctions, 15 still active
         seller = random.choice(users)
         category = random.choice(categories)
-        title = random.choice(TITLES)
-        start_price = float(random.randint(5, 500))
-        increment = random.choice([1, 5, 10])
+        title, attributes = fake_item(category)
+        start_price = float(random.randint(*START_PRICES[category["name"]]))
+        increment = random.choice([1, 5, 10]) if start_price < 1000 else random.choice([50, 100])
         if ended:
             created = NOW - timedelta(days=random.uniform(4, 30))
             end = created + timedelta(days=random.uniform(1, 3))
@@ -116,8 +132,8 @@ def main():
         bids.extend(auction_bids)
         auctions.append({
             "_id": auction_id, "sellerId": seller_id, "sellerName": seller["name"] + " " + seller["surname"], "title": title, "description": "Demo auction",
-            "categoryId": category_id, "attributes": fake_attributes(category),
-            "images": [], "startPrice": start_price, "bidIncrement": increment, "endAt": end,
+            "categoryId": category_id, "attributes": attributes,
+            "images": [save_image(make_image(str(auction_id)), "image/svg+xml", str(auction_id))], "startPrice": start_price, "bidIncrement": increment, "endAt": end,
             "currentPrice": price, "bidCount": len(auction_bids),
             "leaderId": str(leader["_id"]) if leader else None, "topBids": top_bids,
             "status": "ended" if ended else "active", "createdAt": created,
@@ -153,7 +169,7 @@ def main():
         "_id": demo_id, "sellerId": str(demo_seller["_id"]),
         "sellerName": demo_seller["name"] + " " + demo_seller["surname"], "title": "DEMO: ends in 10 minutes",
         "description": "Bid on this one during the demo", "categoryId": str(demo_category["_id"]),
-        "attributes": {"condition": "new"}, "images": [], "startPrice": 20.0, "bidIncrement": 1.0,
+        "attributes": fake_item(demo_category)[1], "images": [save_image(make_image(str(demo_id)), "image/svg+xml", str(demo_id))], "startPrice": 20.0, "bidIncrement": 1.0,
         "endAt": NOW + timedelta(minutes=10), "currentPrice": 20.0, "bidCount": 0, "leaderId": None,
         "topBids": [], "status": "active", "createdAt": NOW,
     })

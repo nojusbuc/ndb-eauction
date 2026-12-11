@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Button, Form, Input, InputNumber, Select, Space } from "antd";
+import { Button, Form, Input, InputNumber, Select, Space, Upload } from "antd";
 import { useNavigate } from "react-router-dom";
-import { api } from "../api";
+import { api, upload } from "../api";
 
 // Prefilled so a demo auction can be created with a few clicks (it ends in 5 minutes)
 const DEFAULTS = { startPrice: 10, bidIncrement: 1, days: 0, hours: 0, minutes: 5 };
@@ -19,11 +19,15 @@ export default function CreateAuction() {
     const { days, hours, minutes, image, ...rest } = values;
     // The backend wants an end time, so turn "ends in" into a date: now + duration
     const durationMs = (((days || 0) * 24 + (hours || 0)) * 60 + (minutes || 0)) * 60 * 1000;
+    // The backend generates a picture for every auction; an uploaded photo is added after the auction exists
     const auction = await api("/auctions", "POST", {
       ...rest,
-      images: image ? [image] : [],
       endAt: new Date(Date.now() + durationMs).toISOString(),
     });
+    if (image?.length) {
+      // The auction exists already. If the photo is rejected, upload() shows why, and we still open the auction.
+      await upload("/auctions/" + auction._id + "/images", image[0].originFileObj).catch(() => {});
+    }
     navigate("/auctions/" + auction._id);
   }
 
@@ -51,8 +55,13 @@ export default function CreateAuction() {
           </Form.Item>
         ))}
 
-        <Form.Item name="image" label="Image URL">
-          <Input />
+        {/* beforeUpload returning false: keep the file in the form, it is sent after the auction is created */}
+        <Form.Item name="image" label="Photo (optional, a picture is generated anyway)"
+                   valuePropName="fileList" getValueFromEvent={(e) => e.fileList}>
+          <Upload beforeUpload={() => false} maxCount={1} accept="image/png,image/jpeg,image/webp,image/gif"
+                  listType="picture">
+            <Button>Choose image</Button>
+          </Upload>
         </Form.Item>
         <Space>
           <Form.Item name="startPrice" label="Start price">

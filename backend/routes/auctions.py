@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel
 
 from auth import get_current_user
 from db import db, log_event, r
+from images import make_image, save_image
 
 router = APIRouter(tags=["Auctions"])
 
@@ -17,7 +18,6 @@ class AuctionBody(BaseModel):
     description: str = ""
     categoryId: str
     attributes: dict = {}  # free-form, e.g. {"brand": "Apple", "storage": "128GB"}
-    images: list[str] = []  # image URLs
     startPrice: float
     bidIncrement: float = 1.0
     endAt: AwareDatetime  # e.g. "2026-12-31T18:00:00Z"
@@ -27,7 +27,6 @@ class AuctionUpdateBody(BaseModel):
     title: str | None = None
     description: str | None = None
     attributes: dict | None = None
-    images: list[str] | None = None
     startPrice: float | None = None
     bidIncrement: float | None = None
 
@@ -55,7 +54,11 @@ def create_auction(body: AuctionBody, user=Depends(get_current_user)):
         raise HTTPException(400, "End time must be in the future")
 
     auction = body.model_dump()
+    # The id is made here (not by insert_one) because the generated picture is based on it
+    auction_id = ObjectId()
     auction.update({
+        "_id": auction_id,
+        "images": [save_image(make_image(str(auction_id)), "image/svg+xml", str(auction_id))],  # GridFS ids
         "sellerId": str(user["_id"]),
         "sellerName": user["name"] + " " + user["surname"],  # copied, so the list needs no extra query
         "currentPrice": body.startPrice,
@@ -65,8 +68,8 @@ def create_auction(body: AuctionBody, user=Depends(get_current_user)):
         "status": "active",
         "createdAt": datetime.now(timezone.utc),
     })
-    auction_id = str(db.auctions.insert_one(auction).inserted_id)
-    log_event("auction_created", user_id=auction["sellerId"], auction_id=auction_id,
+    db.auctions.insert_one(auction)
+    log_event("auction_created", user_id=auction["sellerId"], auction_id=str(auction_id),
               category_id=body.categoryId, amount=body.startPrice)
     return auction_to_json(auction)
 

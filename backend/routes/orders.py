@@ -57,7 +57,12 @@ def my_orders(user=Depends(get_current_user)):
     """Orders where I am the buyer or the seller, newest first."""
     user_id = str(user["_id"])
     query = {"$or": [{"buyerId": user_id}, {"sellerId": user_id}]}
-    return [order_to_json(o) for o in db.orders.find(query).sort("createdAt", -1)]
+    orders = [order_to_json(o) for o in db.orders.find(query).sort("createdAt", -1)]
+    # Which of these orders did I already review? One query, uses the (orderId, authorId) index
+    reviewed = db.reviews.distinct("orderId", {"orderId": {"$in": [o["_id"] for o in orders]}, "authorId": user_id})
+    for o in orders:
+        o["reviewed"] = o["_id"] in reviewed  # the frontend hides the Review button
+    return orders
 
 
 @router.post("/orders/{order_id}/pay")

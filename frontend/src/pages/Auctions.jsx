@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Input, Segmented, Select, Space, Table, Tag } from "antd";
 import { useNavigate } from "react-router-dom";
-import { api, currentUser } from "../api";
+import { api, currentUser, imageUrl } from "../api";
 import { TimeLeft } from "../common";
 
 // How a row relates to the logged-in user. Each one has a tag and a row color (see index.html).
@@ -61,13 +61,27 @@ export default function Auctions() {
   let rows = view === "trending" ? trending : auctions;
   if (view === "bids") rows = rows.filter((a) => myBids.includes(a._id));
   if (view === "watch") rows = rows.filter((a) => watched.includes(a._id));
-  if (view === "all") {
-    // auctions I bid on first, then the ones I watch; sort keeps the "ending soonest" order inside each group
-    const rank = (a) => (myBids.includes(a._id) ? 0 : watched.includes(a._id) ? 1 : 2);
-    rows = [...rows].sort((a, b) => rank(a) - rank(b));
-  }
   if (categoryId) rows = rows.filter((a) => a.categoryId === categoryId);
   if (search) rows = rows.filter((a) => a.title.toLowerCase().includes(search.toLowerCase()));
+
+  // "All active" for a logged-in user is split into sections, so my auctions are not mixed with the rest.
+  // An auction goes into the first section it matches. Inside a section the backend order stays (ending soonest first).
+  let sections = [{ title: null, rows }];
+  if (view === "all" && user) {
+    const groups = [
+      { title: "Your bids", match: (a) => myBids.includes(a._id) },
+      { title: "Watching", match: (a) => watched.includes(a._id) },
+      { title: "Your auctions", match: (a) => a.sellerId === user._id },
+      { title: "Other auctions", match: () => true },
+    ];
+    let left = rows;
+    sections = groups.map((g) => {
+      const inGroup = left.filter(g.match);
+      left = left.filter((a) => !g.match(a));
+      return { title: g.title, rows: inGroup };
+    });
+    sections = sections.filter((section) => section.rows.length > 0);
+  }
 
   const views = [{ label: "All active", value: "all" }];
   if (user) {
@@ -77,16 +91,24 @@ export default function Auctions() {
   views.push({ label: "Most bids", value: "trending" });
 
   const columns = [
+    {
+      title: "",
+      width: 56,
+      render: (a) => a.images[0] && (
+        <img src={imageUrl(a.images[0])} width={40} height={40} style={{ borderRadius: 6, objectFit: "cover" }} />
+      ),
+    },
     { title: "Title", render: (a) => <>{a.title} {ROLE_TAGS[role(a)]}</> },
-    { title: "Seller", dataIndex: "sellerName" },
-    { title: "Category", render: (a) => categories.find((c) => c._id === a.categoryId)?.name },
-    { title: "Current price", dataIndex: "currentPrice", render: (p) => <b>{p}</b> },
-    { title: "Bids", dataIndex: "bidCount" },
-    { title: "Time left", render: (a) => <TimeLeft endAt={a.endAt} /> },
+    { title: "Seller", dataIndex: "sellerName", width: 190 },
+    { title: "Category", width: 130, render: (a) => categories.find((c) => c._id === a.categoryId)?.name },
+    { title: "Current price", dataIndex: "currentPrice", width: 130, render: (p) => <b>{p}</b> },
+    { title: "Bids", dataIndex: "bidCount", width: 70 },
+    { title: "Time left", width: 110, render: (a) => <TimeLeft endAt={a.endAt} /> },
   ];
   if (user) {
     columns.push({
       title: "",
+      width: 140,
       render: (a) => {
         if (a.sellerId === user._id) return null;
         const isWatched = watched.includes(a._id);
@@ -123,13 +145,21 @@ export default function Auctions() {
           options={categories.map((c) => ({ value: c._id, label: c.name }))}
         />
       </Space>
-      <Table
-        rowKey="_id"
-        dataSource={rows}
-        columns={columns}
-        rowClassName={(a) => "clickable-row row-" + role(a)}
-        onRow={(a) => ({ onClick: () => navigate("/auctions/" + a._id) })}
-      />
+      {sections.map((section) => (
+        <div key={section.title || "list"} style={{ marginBottom: 24 }}>
+          {section.title && <h3>{section.title} ({section.rows.length})</h3>}
+          <Table
+            rowKey="_id"
+            dataSource={section.rows}
+            columns={columns}
+            tableLayout="fixed"
+            // my own sections are short, so show them whole; the long list keeps its pages
+            pagination={section.title && section.title !== "Other auctions" ? false : undefined}
+            rowClassName={(a) => "clickable-row row-" + role(a)}
+            onRow={(a) => ({ onClick: () => navigate("/auctions/" + a._id) })}
+          />
+        </div>
+      ))}
     </>
   );
 }
