@@ -38,10 +38,15 @@ def log_event(event_type, user_id="", auction_id="", category_id="", amount=0.0)
     Every normal insert creates a new part on disk that MergeTree merges later, so many one-row
     inserts make many tiny parts. async_insert lets ClickHouse collect the rows in memory and write
     them as one bigger part. wait_for_async_insert=0 returns right away without waiting for the write
-    (losing a few events in a crash is acceptable for analytics)."""
-    ch.insert(
-        "events",
-        [[datetime.now(timezone.utc), event_type, user_id, auction_id, category_id, amount]],
-        column_names=["event_time", "event_type", "user_id", "auction_id", "category_id", "amount"],
-        settings={"async_insert": 1, "wait_for_async_insert": 0},
-    )
+    (losing a few events in a crash is acceptable for analytics).
+    The MongoDB write has already happened when this runs, so if ClickHouse is down we only print
+    the error: the bid or order is saved and the user should not get a 500 because of analytics."""
+    try:
+        ch.insert(
+            "events",
+            [[datetime.now(timezone.utc), event_type, user_id, auction_id, category_id, amount]],
+            column_names=["event_time", "event_type", "user_id", "auction_id", "category_id", "amount"],
+            settings={"async_insert": 1, "wait_for_async_insert": 0},
+        )
+    except Exception as e:
+        print("could not save event to ClickHouse:", e)
