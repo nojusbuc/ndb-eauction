@@ -165,7 +165,7 @@
     <div><strong>7</strong><span>MongoDB kolekcijos</span></div>
     <div><strong>4</strong><span>Redis paskirtys: sesijos, podėlis, užraktai, reitingas</span></div>
     <div><strong>5</strong><span>analitinės ataskaitos (ClickHouse)</span></div>
-    <div><strong>29</strong><span>API prieigos taškai</span></div>
+    <div><strong>31</strong><span>API prieigos taškai</span></div>
   </div>
 </section>
 
@@ -232,7 +232,7 @@
       <li>name</li><li>attributes [ ]</li><li class="muted">Electronics, Vehicles,</li><li class="muted">Fashion, Other</li></ul></div>
     <div class="coll" style="grid-row: span 2"><h4>auctions</h4><ul>
       <li class="ref">sellerId → users</li><li class="cpy">sellerName</li><li class="ref">categoryId → categories</li>
-      <li>title, description</li><li class="emb">attributes { }</li><li>images [ ]</li>
+      <li>title, description</li><li class="emb">attributes { }</li><li class="ref">images [ ] → GridFS</li>
       <li>startPrice, bidIncrement</li><li>currentPrice, bidCount</li><li class="ref">leaderId → users</li>
       <li class="emb">topBids [ ≤ 5 ]</li><li>endAt</li><li>status</li><li class="muted">active / ended / cancelled</li><li>createdAt</li></ul></div>
     <div class="coll"><h4>bids</h4><ul>
@@ -265,6 +265,7 @@
   <span class="s">"attributes"</span>: {                    <span class="c">// laisva struktūra</span>
     <span class="s">"make"</span>: <span class="s">"BMW"</span>, <span class="s">"year"</span>: 2012, <span class="s">"mileage"</span>: 150000
   },
+  <span class="s">"images"</span>: [<span class="s">"6b1afbaf…f150"</span>],      <span class="c">// GridFS failų id</span>
   <span class="s">"startPrice"</span>: 491, <span class="s">"bidIncrement"</span>: 1,
   <span class="s">"currentPrice"</span>: 499, <span class="s">"bidCount"</span>: 4,
   <span class="s">"leaderId"</span>: <span class="s">"6b1afbaf…f133"</span>,
@@ -407,6 +408,7 @@ db.watchlist.create_index([(<span class="s">"userId"</span>,1),
         </table>
         <p class="small muted" style="margin-top:8px">Su indeksu rūšiuoti nereikia: B-medis jau surikiuotas pagal <code>endAt</code>.</p></div>
       <p class="note">Unikalus indeksas sustabdo dvi registracijas tuo pačiu el. paštu vienu metu (patikrinimas kode nėra atominis).</p>
+      <div class="card"><h3>GridFS: aukcionų paveikslėliai</h3><p>Failai saugomi 255 KB gabalais: <code>fs.files</code> + <code>fs.chunks</code>. Kiekvienam aukcionui sugeneruojamas unikalus SVG.</p></div>
     </div>
   </div>
 </section>
@@ -524,6 +526,7 @@ db.watchlist.create_index([(<span class="s">"userId"</span>,1),
         <tr><td>Auctions</td><td>CRUD, <code>GET /auctions/trending</code></td></tr>
         <tr><td>Bids</td><td><code>POST /auctions/{id}/bids</code></td></tr>
         <tr><td>Orders</td><td><code>POST /orders/{id}/pay</code> <code>/complete</code></td></tr>
+        <tr><td>Images</td><td><code>GET /images/{id}</code>, <code>POST /auctions/{id}/images</code></td></tr>
         <tr><td>Watchlist, Reviews</td><td>stebėti, atsiliepimas po užsakymo</td></tr>
         <tr><td>Reports</td><td>5 × <code>GET /reports/…</code></td></tr>
       </table>
@@ -542,7 +545,7 @@ db.watchlist.create_index([(<span class="s">"userId"</span>,1),
   <div class="cols c2">
     <ol style="margin:0;padding-left:28px" class="demo">
       <li>Aukcionų sąrašas ir filtras pagal kategoriją</li>
-      <li>Naujas aukcionas: laukai keičiasi pagal kategoriją</li>
+      <li>Naujas aukcionas su nuotrauka: laukai keičiasi pagal kategoriją</li>
       <li>Du naršyklės langai statymus kelia vienas prieš kitą</li>
       <li>Per mažas statymas atmetamas</li>
       <li>Aukcionas baigiasi, sukuriamas užsakymas</li>
@@ -558,7 +561,7 @@ mongosh eauction --eval \
 clickhouse-client -q \
   "SELECT event_type, count() FROM events
    GROUP BY event_type"</pre></div>
-      <p class="note">Testiniai duomenys: 25 vartotojai, 76 aukcionai, 309 statymai, 52 užsakymai, 34 atsiliepimai ir apie 500 įvykių ClickHouse (<code>seed_demo.py</code>).</p>
+      <p class="note">Testiniai duomenys: 25 vartotojai, 76 aukcionai su paveikslėliais (GridFS), 358 statymai, 54 užsakymai, 26 atsiliepimai ir apie 560 įvykių ClickHouse (<code>seed_demo.py</code>).</p>
     </div>
   </div>
 </section>
