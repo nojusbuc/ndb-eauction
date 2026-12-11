@@ -1,5 +1,5 @@
 import { Button, ConfigProvider, Layout, Menu, Tag } from "antd";
-import { Link, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, currentUser } from "./api";
 import Login from "./pages/Login";
 import Auctions from "./pages/Auctions";
@@ -9,6 +9,11 @@ import MyAuctions from "./pages/MyAuctions";
 import Orders from "./pages/Orders";
 import User from "./pages/User";
 import Reports from "./pages/Reports";
+
+// Pages that only make sense for a logged-in user
+function loginRequired(page) {
+  return currentUser() ? page : <Navigate to="/login" />;
+}
 
 export default function App() {
   const user = currentUser();
@@ -54,9 +59,9 @@ export default function App() {
               <Route path="/" element={<Auctions />} />
               <Route path="/login" element={<Login />} />
               <Route path="/auctions/:id" element={<Auction />} />
-              <Route path="/create" element={<CreateAuction />} />
-              <Route path="/my-auctions" element={<MyAuctions />} />
-              <Route path="/orders" element={<Orders />} />
+              <Route path="/create" element={loginRequired(<CreateAuction />)} />
+              <Route path="/my-auctions" element={loginRequired(<MyAuctions />)} />
+              <Route path="/orders" element={loginRequired(<Orders />)} />
               <Route path="/users/:id" element={<User />} />
               <Route path="/reports" element={<Reports />} />
             </Routes>

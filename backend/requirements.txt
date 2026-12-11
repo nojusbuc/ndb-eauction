@@ -4,3 +4,4 @@ pymongo
 redis
 clickhouse-connect
 bcrypt
+python-multipart

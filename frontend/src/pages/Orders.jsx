@@ -31,6 +31,7 @@ export default function Orders() {
   async function sendReview() {
     await api(`/orders/${reviewOrder._id}/review`, "POST", { rating, comment }); // e.g. "You already reviewed this order"
     message.success("Review saved");
+    load(); // the order now has reviewed: true
     setReviewOrder(null);
     setComment("");
     setRating(5);
@@ -54,6 +55,7 @@ export default function Orders() {
     {
       title: "Action",
       render: (_, o) => {
+        if (o.status === "completed" && o.reviewed) return <Tag color="green">Reviewed</Tag>;
         if (o.status === "completed") return <Button onClick={() => setReviewOrder(o)}>Review</Button>;
         if (o.buyerId !== myId) return null;
         if (o.status === "pending") return <Button type="primary" onClick={() => act(o._id, "pay")}>Pay</Button>;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Descriptions, InputNumber, Space, Table, Tag } from "antd";
 import { Link, useParams } from "react-router-dom";
-import { api, currentUser } from "../api";
+import { api, currentUser, imageUrl } from "../api";
 import { StatusTag, TimeLeft } from "../common";
 
 export default function Auction() {
@@ -49,6 +49,9 @@ export default function Auction() {
   const isMine = user && auction.sellerId === user._id;
   const canBid = user && auction.status === "active" && !isMine;
   const leading = user && auction.leaderId === user._id;
+  const active = auction.status === "active";
+  const ended = auction.status === "ended";
+  const winner = auction.topBids[0]; // topBids is newest first, so this is the winning bid
 
   const bidColumns = [
     {
@@ -65,11 +68,31 @@ export default function Auction() {
         {auction.title} <StatusTag status={auction.status} /> {isMine && <Tag color="blue">Your auction</Tag>}
       </h2>
 
-      {/* Big, colored message so it is clear in the demo who is winning */}
-      {leading && <Alert type="success" showIcon title="You are the highest bidder" style={{ marginBottom: 16 }} />}
-      {!leading && iBid && <Alert type="error" showIcon title="You have been outbid" style={{ marginBottom: 16 }} />}
+      {/* Big, colored message so it is clear in the demo who is winning, and after the end who won */}
+      {active && leading && <Alert type="success" showIcon title="You are the highest bidder" style={{ marginBottom: 16 }} />}
+      {active && !leading && iBid && <Alert type="error" showIcon title="You have been outbid" style={{ marginBottom: 16 }} />}
+      {ended && leading && (
+        <Alert type="success" showIcon style={{ marginBottom: 16 }} title={`You won this auction for ${auction.currentPrice}`}
+               description={<>Pay for it in <Link to="/orders">My orders</Link>.</>} />
+      )}
+      {ended && !leading && iBid && (
+        <Alert type="warning" showIcon style={{ marginBottom: 16 }}
+               title={`The auction has ended. You did not win, it sold for ${auction.currentPrice}`} />
+      )}
+      {ended && isMine && (
+        <Alert type="info" showIcon style={{ marginBottom: 16 }}
+               title={winner ? `Sold to ${winner.bidderName} for ${auction.currentPrice}` : "The auction ended without bids"}
+               description={winner && <>The order is in <Link to="/orders">My orders</Link>.</>} />
+      )}
+      {auction.status === "cancelled" && (
+        <Alert type="info" showIcon title="The seller cancelled this auction" style={{ marginBottom: 16 }} />
+      )}
 
-      {auction.images.map((url) => <img key={url} src={url} height={150} />)}
+      <Space style={{ marginBottom: 16 }}>
+        {auction.images.map((id) => (
+          <img key={id} src={imageUrl(id)} height={150} style={{ borderRadius: 8, border: "1px solid #eee" }} />
+        ))}
+      </Space>
       <Descriptions column={1} bordered size="small" style={{ marginBottom: 16, maxWidth: 600 }}>
         <Descriptions.Item label="Current price"><b style={{ fontSize: 18 }}>{auction.currentPrice}</b></Descriptions.Item>
         <Descriptions.Item label="Time left">

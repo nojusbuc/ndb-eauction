@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pymongo.errors import DuplicateKeyError
 
 from db import create_indexes
-from routes import auctions, bids, categories, orders, reports, reviews, users, watchlist
+from routes import auctions, bids, categories, images, orders, reports, reviews, users, watchlist
 from routes.orders import close_expired_auctions
 
 app = FastAPI(title="E-Auction API")
@@ -29,6 +29,7 @@ app.include_router(orders.router)
 app.include_router(watchlist.router)
 app.include_router(reviews.router)
 app.include_router(reports.router)
+app.include_router(images.router)
 
 
 def closing_loop():
