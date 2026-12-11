@@ -4,14 +4,13 @@
 <meta charset="utf-8">
 <title>E-aukcionų sistema — NDB projektas</title>
 <style>
-  /* One slide = one 1280x720 page. In the browser the slides are stacked; print (or build.sh) makes a PDF. */
+  /* One slide = one 1280x720 page. In the browser the slides are stacked; build.sh prints them to a PDF. */
   @page { size: 1280px 720px; margin: 0; }
   :root {
-    --ink: #1d2433; --muted: #5d6679; --line: #dde2ea; --soft: #f4f6f9;
-    --accent: #2f5bd3;
+    --ink: #1d2433; --muted: #5d6679; --line: #dde2ea; --soft: #f4f6f9; --accent: #2f5bd3;
     --mongo: #00684a; --mongo-bg: #e8f5ee;
     --redis: #c6302b; --redis-bg: #fcebea;
-    --ch: #9a7b00;    --ch-bg: #fdf8dc;
+    --ch: #8a6d00;    --ch-bg: #fdf8dc;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -22,565 +21,236 @@
     counter-reset: slide;
   }
   .slide {
-    width: 1280px; height: 720px; margin: 24px auto; padding: 52px 72px 56px;
+    width: 1280px; height: 720px; margin: 24px auto; padding: 56px 80px 60px;
     background: #fff; position: relative; overflow: hidden;
-    display: flex; flex-direction: column; gap: 22px;
+    display: flex; flex-direction: column; gap: 32px;
     box-shadow: 0 2px 12px rgba(0,0,0,.12);
     counter-increment: slide;
   }
   .slide::after {
-    content: "E-aukcionų sistema · NDB projektas" "\00a0\00a0\00a0" counter(slide);
-    position: absolute; right: 72px; bottom: 22px; font-size: 13px; color: #9aa3b2;
+    content: counter(slide); position: absolute; right: 80px; bottom: 24px; font-size: 15px; color: #9aa3b2;
   }
   @media print {
     body { background: none; }
     .slide { margin: 0; box-shadow: none; break-after: page; }
   }
 
-  h1 { font-size: 40px; margin: 0; letter-spacing: -.5px; }
-  h2 { font-size: 34px; margin: 0; letter-spacing: -.3px; }
-  h3 { font-size: 20px; margin: 0 0 8px; }
-  p, li { font-size: 20px; line-height: 1.4; margin: 0; }
-  ul { margin: 0; padding-left: 22px; }
-  li + li { margin-top: 6px; }
+  h1 { font-size: 72px; margin: 0; letter-spacing: -1px; }
+  h2 { font-size: 40px; margin: 0; letter-spacing: -.5px; }
+  h3 { font-size: 24px; margin: 0; }
+  p { font-size: 24px; line-height: 1.4; margin: 0; }
   code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; }
-  code { font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  code { font-size: .88em; background: var(--soft); padding: 2px 7px; border-radius: 5px; }
   pre {
-    margin: 0; font-size: 14.5px; line-height: 1.45; background: #1f2430; color: #e6e9ef;
-    padding: 14px 16px; border-radius: 8px; white-space: pre; overflow: hidden;
+    margin: 0; font-size: 17px; line-height: 1.6; background: #1f2430; color: #e6e9ef;
+    padding: 22px 26px; border-radius: 12px; white-space: pre; overflow: hidden;
   }
-  pre .c { color: #8b95a7; }           /* comment */
-  pre .k { color: #ffcc66; }           /* operator / keyword */
-  pre .s { color: #a5d6a7; }           /* string */
+  pre .s { color: #a5d6a7; }
+  pre .hl { background: rgba(255, 204, 102, .18); border-radius: 4px; padding: 1px 3px; }
+  pre .n { color: #ffcc66; font-weight: 700; }
   .muted { color: var(--muted); }
-  .small, .small li { font-size: 16px; }
-  .tag { display: inline-block; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 99px;
-         text-transform: uppercase; letter-spacing: .6px; }
-  .t-mongo { background: var(--mongo-bg); color: var(--mongo); }
-  .t-redis { background: var(--redis-bg); color: var(--redis); }
-  .t-ch    { background: var(--ch-bg);    color: var(--ch); }
-  .t-api   { background: #e8eefc;         color: var(--accent); }
-  .head { display: flex; align-items: center; gap: 14px; }
-  .cols { display: grid; gap: 28px; flex: 1; min-height: 0; }
+  .cols { display: grid; gap: 48px; flex: 1; min-height: 0; align-items: start; }
   .c2 { grid-template-columns: 1fr 1fr; }
-  .c3 { grid-template-columns: 1fr 1fr 1fr; }
-  .c55 { grid-template-columns: 1.15fr 1fr; }
-  .card { border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; background: #fff; }
-  .card.soft { background: var(--soft); border-color: transparent; }
-  .card h3 { font-size: 18px; }
-  .card p, .card li { font-size: 16.5px; }
-  .note { font-size: 16px; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; }
-  table { border-collapse: collapse; width: 100%; font-size: 16px; }
-  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 13px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); font-weight: 600; }
-  td code { font-size: 14px; }
 
-  /* title slide */
-  .title { background: #1f2430; color: #fff; justify-content: center; gap: 18px; }
-  .title::after { color: #6b7385; }
-  .title h1 { font-size: 64px; }
-  .title .sub { font-size: 26px; color: #c5cbd6; }
-  .title .dbs { display: flex; gap: 10px; margin-top: 18px; }
-  .title .dbs span { font-size: 16px; padding: 6px 14px; border-radius: 99px; border: 1px solid #4a5263; color: #e6e9ef; }
-  .title .who { margin-top: 48px; font-size: 20px; color: #c5cbd6; }
+  /* title */
+  .title { background: #1f2430; color: #fff; justify-content: center; gap: 22px; }
+  .title::after { display: none; }
+  .title .sub { font-size: 28px; color: #c5cbd6; max-width: 900px; line-height: 1.4; }
+  .title .dbs { display: flex; gap: 12px; margin-top: 16px; }
+  .title .dbs span { font-size: 18px; padding: 7px 16px; border-radius: 99px; border: 1px solid #4a5263; color: #e6e9ef; }
+  .title .who { margin-top: 56px; font-size: 22px; color: #c5cbd6; }
 
-  /* agenda */
-  .agenda { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; counter-reset: ag; }
-  .agenda div { font-size: 22px; padding: 14px 18px; border-radius: 10px; background: var(--soft); counter-increment: ag; }
-  .agenda div::before { content: counter(ag); font-weight: 700; color: var(--accent); margin-right: 14px; }
-  .agenda div.req { background: #e8eefc; }
+  /* numbered points */
+  .points { display: flex; flex-direction: column; gap: 26px; }
+  .point { display: grid; grid-template-columns: 44px 1fr; gap: 0 14px; align-items: start; }
+  .point .num { width: 40px; height: 40px; border-radius: 50%; background: #ffcc66; color: #1f2430;
+                font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .point h3 { margin-top: 5px; }
+  .point p { grid-column: 2; font-size: 20px; color: var(--muted); margin-top: 4px; }
 
-  /* flow */
-  .flow { display: flex; align-items: stretch; gap: 10px; }
-  .flow div { flex: 1; text-align: center; padding: 30px 8px; border-radius: 10px; background: var(--soft); font-size: 21px; font-weight: 600; }
-  .flow div small { display: block; font-weight: 400; color: var(--muted); font-size: 15.5px; margin-top: 4px; }
-  .flow b { align-self: center; color: #9aa3b2; font-size: 22px; }
-  .stats { display: flex; gap: 18px; }
-  .stats div { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
-  .stats strong { display: block; font-size: 38px; color: var(--accent); }
-  .stats span { font-size: 16px; color: var(--muted); }
+  /* collection chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chips span { font-family: "SF Mono", Menlo, monospace; font-size: 17px; padding: 6px 14px; border-radius: 8px;
+                background: var(--mongo-bg); color: var(--mongo); }
+  .chips span.main { background: var(--mongo); color: #fff; }
 
-  /* data model cards */
-  .model { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-  .coll { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; font-size: 14.5px; }
-  .coll h4 { margin: 0; padding: 7px 12px; background: var(--mongo-bg); color: var(--mongo); font-size: 16px; font-family: "SF Mono", Menlo, monospace; }
-  .coll ul { list-style: none; padding: 7px 12px 9px; }
-  .coll li { font-size: 16px; margin: 0; line-height: 1.65; font-family: "SF Mono", Menlo, monospace; }
-  .ref { color: var(--accent); }
-  .emb { color: var(--mongo); font-weight: 700; }
-  .cpy { color: #b25e00; }
-  .legend { display: flex; gap: 26px; font-size: 15px; color: var(--muted); }
+  /* Redis / ClickHouse */
+  .db h3 { font-size: 26px; margin-bottom: 18px; }
+  .db.redis h3 { color: var(--redis); }
+  .db.ch h3 { color: var(--ch); }
+  .rows { display: flex; flex-direction: column; gap: 14px; }
+  .row { border-radius: 12px; padding: 16px 20px; }
+  .redis .row { background: var(--redis-bg); }
+  .ch .row { background: var(--ch-bg); }
+  .row b { font-size: 21px; display: block; margin-bottom: 4px; }
+  .row span { font-size: 18px; color: var(--muted); line-height: 1.4; }
+  .row code { background: rgba(255,255,255,.7); }
 
-  .imgbox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 100%; }
+  /* API */
+  .imgbox { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 100%; }
   .imgbox img { width: 100%; display: block; }
-  .lg .card h3 { font-size: 20px; } .lg .card p { font-size: 18.5px; } .lg .card { padding: 20px 22px; }
-  .lg pre { font-size: 16px; line-height: 1.55; }
-  .lg table { font-size: 18px; } .lg th, .lg td { padding: 11px 12px; }
-  .roomy pre { line-height: 1.75; padding: 18px 18px; }
-  .demo li { font-size: 24px; } .demo li + li { margin-top: 16px; }
-  .sum { font-size: 19px; } .sum th, .sum td { padding: 13px 12px; }
+  .list { display: flex; flex-direction: column; gap: 28px; }
+  .list div b { font-size: 24px; display: block; margin-bottom: 6px; }
+  .list div span { font-size: 20px; color: var(--muted); line-height: 1.45; }
+
+  /* demo */
+  .flow { display: flex; align-items: stretch; gap: 12px; margin-top: auto; }
+  .flow div { flex: 1; text-align: center; padding: 34px 8px; border-radius: 12px; background: var(--soft);
+              font-size: 21px; font-weight: 600; }
+  .flow div small { display: block; font-weight: 400; color: var(--muted); font-size: 16px; margin-top: 6px; }
+  .flow b { color: #9aa3b2; font-size: 24px; align-self: center; }
+  .who-drives { display: flex; gap: 24px; }
+  .who-drives div { flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; font-size: 20px; }
+  .who-drives code { font-size: 17px; }
+
   svg text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
 </style>
 </head>
 <body>
 
-<!-- 1 ─────────────────────────────────────────────────────────────── -->
+<!-- 1. Title ─────────────────────────────────────────────────────────── -->
 <section class="slide title">
-  <div class="tag t-api" style="align-self:flex-start">Nereliacinės duomenų bazės · projektas</div>
   <h1>E-aukcionų sistema</h1>
-  <div class="sub">Laikiniai aukcionai: skelbimas, statymai, laimėtojas, apmokėjimas, atsiliepimai ir ataskaitos</div>
+  <div class="sub">Pardavėjas paskelbia prekę, pirkėjai kelia statymus, laimėtojas apmoka, abi pusės vienas kitą įvertina.</div>
   <div class="dbs"><span>MongoDB</span><span>Redis</span><span>ClickHouse</span><span>FastAPI</span><span>React</span></div>
-  <div class="who">[Vardas Pavardė], [Vardas Pavardė] · 2026-12-11</div>
+  <div class="who">[Vardas Pavardė], [Vardas Pavardė] · Nereliacinės duomenų bazės · 2026-12-11</div>
 </section>
 
-<!-- 2 ─────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <h2>Turinys</h2>
-  <div class="agenda">
-    <div>Sritis ir architektūra</div>
-    <div>Duomenų modelis (MongoDB, Redis, ClickHouse)</div>
-    <div class="req">Užklausų kalba</div>
-    <div class="req">Duomenų saugojimo formatas ir algoritmai</div>
-    <div class="req">Išskirstymas: replikacija ir skaidymas</div>
-    <div>API ir dokumentacija</div>
-    <div class="req">Demo</div>
-    <div>Klausimai</div>
-  </div>
-  <p class="note" style="margin-top:auto">Mėlynai pažymėtos temos, kurių prašyta atsiskaitymo aprašyme. Kiekviena tema pristatoma visoms trims mūsų naudojamoms duomenų bazėms.</p>
-</section>
-
-<!-- 3 ─────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <h2>Sritis: elektroniniai aukcionai</h2>
-  <p style="font-size:23px">Pardavėjas paskelbia prekę su pabaigos laiku. Pirkėjai kelia statymus, laimi didžiausią statymą pateikęs. Laimėtojas apmoka užsakymą, o abi pusės palieka atsiliepimus.</p>
-  <div class="flow">
-    <div>Aukcionas<small>atributai pagal kategoriją</small></div><b>→</b>
-    <div>Statymai<small>≥ kaina + žingsnis</small></div><b>→</b>
-    <div>Pabaiga<small>foninis procesas kas 5 s</small></div><b>→</b>
-    <div>Užsakymas<small>apmokėti, patvirtinti</small></div><b>→</b>
-    <div>Atsiliepimai<small>reitingas 1–5</small></div><b>→</b>
-    <div>Ataskaitos<small>ClickHouse</small></div>
-  </div>
-  <div class="stats" style="margin-top:auto">
-    <div><strong>7</strong><span>MongoDB kolekcijos</span></div>
-    <div><strong>4</strong><span>Redis paskirtys: sesijos, podėlis, užraktai, reitingas</span></div>
-    <div><strong>5</strong><span>analitinės ataskaitos (ClickHouse)</span></div>
-    <div><strong>31</strong><span>API prieigos taškai</span></div>
-  </div>
-</section>
-
-<!-- 4 ─────────────────────────────────────────────────────────────── -->
+<!-- 2. Architecture ───────────────────────────────────────────────────── -->
 <section class="slide">
   <h2>Architektūra</h2>
-  <svg viewBox="0 0 1136 500" width="1136" height="500">
+  <svg viewBox="0 0 1120 500" width="1120" height="500">
     <defs>
       <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
         <path d="M0,0 L10,5 L0,10 z" fill="#8b95a7"/>
       </marker>
     </defs>
     <!-- frontend -->
-    <rect x="368" y="4" width="400" height="74" rx="10" fill="#f4f6f9" stroke="#dde2ea"/>
-    <text x="568" y="36" text-anchor="middle" font-size="21" font-weight="700" fill="#1d2433">Klientinė dalis</text>
-    <text x="568" y="61" text-anchor="middle" font-size="16" fill="#5d6679">React + Ant Design (Vite), naršyklėje</text>
-    <line x1="568" y1="80" x2="568" y2="150" stroke="#8b95a7" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
-    <text x="584" y="112" font-size="15" fill="#5d6679">HTTP + JSON</text>
-    <text x="584" y="132" font-size="15" fill="#5d6679">Authorization: Bearer &lt;token&gt;</text>
+    <rect x="370" y="0" width="380" height="80" rx="12" fill="#f4f6f9" stroke="#dde2ea"/>
+    <text x="560" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="#1d2433">React</text>
+    <text x="560" y="62" text-anchor="middle" font-size="18" fill="#5d6679">klientinė dalis, naršyklėje</text>
+    <line x1="560" y1="82" x2="560" y2="150" stroke="#8b95a7" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+    <text x="578" y="122" font-size="18" fill="#5d6679">REST API, JSON</text>
     <!-- backend -->
-    <rect x="318" y="152" width="500" height="92" rx="10" fill="#e8eefc" stroke="#b9c8f2"/>
-    <text x="568" y="186" text-anchor="middle" font-size="21" font-weight="700" fill="#2f5bd3">Serverinė dalis: FastAPI (Python)</text>
-    <text x="568" y="211" text-anchor="middle" font-size="16" fill="#1d2433">REST API · Swagger dokumentacija /docs</text>
-    <text x="568" y="233" text-anchor="middle" font-size="16" fill="#1d2433">foninė gija: baigia aukcionus kas 5 s</text>
-    <!-- arrows to dbs -->
-    <line x1="420" y1="246" x2="190" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
-    <line x1="568" y1="246" x2="568" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
-    <line x1="716" y1="246" x2="946" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
-    <text x="250" y="276" font-size="14" fill="#5d6679">pymongo</text>
-    <text x="578" y="290" font-size="14" fill="#5d6679">redis-py</text>
-    <text x="836" y="276" font-size="14" fill="#5d6679">clickhouse-connect</text>
+    <rect x="320" y="152" width="480" height="96" rx="12" fill="#e8eefc" stroke="#b9c8f2"/>
+    <text x="560" y="192" text-anchor="middle" font-size="24" font-weight="700" fill="#2f5bd3">FastAPI (Python)</text>
+    <text x="560" y="224" text-anchor="middle" font-size="18" fill="#1d2433">foninis procesas: kas 5 s uždaro pasibaigusius aukcionus</text>
+    <!-- arrows -->
+    <line x1="420" y1="250" x2="190" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="560" y1="250" x2="560" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="700" y1="250" x2="930" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
     <!-- docker frame -->
-    <rect x="4" y="300" width="1128" height="196" rx="12" fill="none" stroke="#c4cad6" stroke-dasharray="6 6"/>
-    <text x="20" y="488" font-size="13" fill="#8b95a7">Docker Compose</text>
+    <rect x="2" y="298" width="1116" height="200" rx="14" fill="none" stroke="#c4cad6" stroke-dasharray="6 6"/>
+    <text x="20" y="488" font-size="15" fill="#8b95a7">Docker Compose</text>
     <!-- mongo -->
-    <rect x="30" y="322" width="330" height="146" rx="10" fill="#e8f5ee" stroke="#a8d8bd"/>
-    <text x="195" y="354" text-anchor="middle" font-size="21" font-weight="700" fill="#00684a">MongoDB</text>
-    <text x="195" y="378" text-anchor="middle" font-size="15" fill="#5d6679">operacinė DB, dokumentai</text>
-    <text x="195" y="410" text-anchor="middle" font-size="16" fill="#1d2433">vartotojai, aukcionai, statymai,</text>
-    <text x="195" y="432" text-anchor="middle" font-size="16" fill="#1d2433">užsakymai, atsiliepimai …</text>
+    <rect x="30" y="322" width="320" height="140" rx="12" fill="#e8f5ee" stroke="#a8d8bd"/>
+    <text x="190" y="362" text-anchor="middle" font-size="26" font-weight="700" fill="#00684a">MongoDB</text>
+    <text x="190" y="398" text-anchor="middle" font-size="19" fill="#1d2433">pagrindiniai duomenys</text>
+    <text x="190" y="426" text-anchor="middle" font-size="17" fill="#5d6679">vartotojai, aukcionai, statymai…</text>
     <!-- redis -->
-    <rect x="403" y="322" width="330" height="146" rx="10" fill="#fcebea" stroke="#efb9b6"/>
-    <text x="568" y="354" text-anchor="middle" font-size="21" font-weight="700" fill="#c6302b">Redis</text>
-    <text x="568" y="378" text-anchor="middle" font-size="15" fill="#5d6679">raktas–reikšmė, atmintyje</text>
-    <text x="568" y="410" text-anchor="middle" font-size="16" fill="#1d2433">sesijos · podėlis (cache)</text>
-    <text x="568" y="432" text-anchor="middle" font-size="16" fill="#1d2433">užraktai · populiariausi aukcionai</text>
+    <rect x="400" y="322" width="320" height="140" rx="12" fill="#fcebea" stroke="#efb9b6"/>
+    <text x="560" y="362" text-anchor="middle" font-size="26" font-weight="700" fill="#c6302b">Redis</text>
+    <text x="560" y="398" text-anchor="middle" font-size="19" fill="#1d2433">laikini ir greiti duomenys</text>
+    <text x="560" y="426" text-anchor="middle" font-size="17" fill="#5d6679">sesijos, podėlis, užraktai</text>
     <!-- clickhouse -->
-    <rect x="776" y="322" width="330" height="146" rx="10" fill="#fdf8dc" stroke="#e8d98a"/>
-    <text x="941" y="354" text-anchor="middle" font-size="21" font-weight="700" fill="#9a7b00">ClickHouse</text>
-    <text x="941" y="378" text-anchor="middle" font-size="15" fill="#5d6679">analitinė DB, stulpelinė</text>
-    <text x="941" y="410" text-anchor="middle" font-size="16" fill="#1d2433">įvykių lentelė events</text>
-    <text x="941" y="432" text-anchor="middle" font-size="16" fill="#1d2433">5 ataskaitos</text>
+    <rect x="770" y="322" width="320" height="140" rx="12" fill="#fdf8dc" stroke="#e8d98a"/>
+    <text x="930" y="362" text-anchor="middle" font-size="26" font-weight="700" fill="#8a6d00">ClickHouse</text>
+    <text x="930" y="398" text-anchor="middle" font-size="19" fill="#1d2433">analitika</text>
+    <text x="930" y="426" text-anchor="middle" font-size="17" fill="#5d6679">įvykiai ir ataskaitos</text>
   </svg>
 </section>
 
-<!-- 5 ─────────────────────────────────────────────────────────────── -->
+<!-- 3. MongoDB ────────────────────────────────────────────────────────── -->
 <section class="slide">
-  <div class="head"><h2>Duomenų modelis: MongoDB kolekcijos</h2><span class="tag t-mongo">MongoDB</span></div>
-  <div class="model">
-    <div class="coll"><h4>users</h4><ul>
-      <li>name, surname</li><li>email <span class="muted">(unique)</span></li><li>passwordHash</li>
-      <li>birthYear, address</li><li class="cpy">ratingAvg, ratingCount</li><li>createdAt</li></ul></div>
-    <div class="coll"><h4>categories</h4><ul>
-      <li>name</li><li>attributes [ ]</li><li class="muted">Electronics, Vehicles,</li><li class="muted">Fashion, Other</li></ul></div>
-    <div class="coll" style="grid-row: span 2"><h4>auctions</h4><ul>
-      <li class="ref">sellerId → users</li><li class="cpy">sellerName</li><li class="ref">categoryId → categories</li>
-      <li>title, description</li><li class="emb">attributes { }</li><li class="ref">images [ ] → GridFS</li>
-      <li>startPrice, bidIncrement</li><li>currentPrice, bidCount</li><li class="ref">leaderId → users</li>
-      <li class="emb">topBids [ ≤ 5 ]</li><li>endAt</li><li>status</li><li class="muted">active / ended / cancelled</li><li>createdAt</li></ul></div>
-    <div class="coll"><h4>bids</h4><ul>
-      <li class="ref">auctionId → auctions</li><li class="ref">bidderId → users</li><li class="cpy">bidderName</li><li>amount, createdAt</li></ul></div>
-    <div class="coll"><h4>watchlist</h4><ul>
-      <li class="ref">userId → users</li><li class="ref">auctionId → auctions</li><li>createdAt</li><li class="muted">(userId, auctionId) unique</li></ul></div>
-    <div class="coll"><h4>orders</h4><ul>
-      <li class="ref">auctionId → auctions</li><li class="ref">buyerId, sellerId → users</li><li class="cpy">title, price</li>
-      <li>status <span class="muted">pending / paid / completed</span></li></ul></div>
-    <div class="coll"><h4>reviews</h4><ul>
-      <li class="ref">orderId → orders</li><li class="ref">authorId, targetId → users</li><li>rating 1–5, comment</li><li class="muted">(orderId, authorId) unique</li></ul></div>
+  <h2>Duomenų modelis: MongoDB</h2>
+  <div class="chips">
+    <span>users</span><span>categories</span><span class="main">auctions</span><span>bids</span>
+    <span>orders</span><span>reviews</span><span>watchlist</span>
   </div>
-  <div class="legend" style="margin-top:auto">
-    <span><b class="ref">→</b> nuoroda: kito dokumento id, saugomas kaip tekstas</span>
-    <span><b class="emb">{ } [ ]</b> įterpti duomenys</span>
-    <span><b class="cpy">oranžinė</b> nukopijuota / apskaičiuota reikšmė (denormalizacija)</span>
-  </div>
-</section>
-
-<!-- 6 ─────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>Aukciono dokumentas ir modelio sprendimai</h2><span class="tag t-mongo">MongoDB</span></div>
-  <div class="cols c55 lg">
+  <div class="cols" style="grid-template-columns: 1.05fr 1fr; gap: 44px">
 <pre>{
-  <span class="s">"_id"</span>: ObjectId(<span class="s">"6b1afbaf…f14d"</span>),
-  <span class="s">"sellerId"</span>: <span class="s">"6b1afbaf…f143"</span>,
-  <span class="s">"sellerName"</span>: <span class="s">"Greta Butkus"</span>,
-  <span class="s">"categoryId"</span>: <span class="s">"6b16e067…a678"</span>,   <span class="c">// Vehicles</span>
   <span class="s">"title"</span>: <span class="s">"BMW 320d"</span>,
-  <span class="s">"attributes"</span>: {                    <span class="c">// laisva struktūra</span>
-    <span class="s">"make"</span>: <span class="s">"BMW"</span>, <span class="s">"year"</span>: 2012, <span class="s">"mileage"</span>: 150000
-  },
-  <span class="s">"images"</span>: [<span class="s">"6b1afbaf…f150"</span>],      <span class="c">// GridFS failų id</span>
-  <span class="s">"startPrice"</span>: 491, <span class="s">"bidIncrement"</span>: 1,
-  <span class="s">"currentPrice"</span>: 499, <span class="s">"bidCount"</span>: 4,
-  <span class="s">"leaderId"</span>: <span class="s">"6b1afbaf…f133"</span>,
-  <span class="s">"topBids"</span>: [                        <span class="c">// naujausi 5 statymai</span>
-    { <span class="s">"bidderName"</span>: <span class="s">"Petras"</span>, <span class="s">"amount"</span>: 499, … },
-    { <span class="s">"bidderName"</span>: <span class="s">"Rasa"</span>,   <span class="s">"amount"</span>: 497, … }
-  ],
-  <span class="s">"endAt"</span>: ISODate(<span class="s">"2026-11-26T00:39:16Z"</span>),
-  <span class="s">"status"</span>: <span class="s">"ended"</span>
+  <span class="s">"categoryId"</span>: <span class="s">"6b16e0…a678"</span>,
+  <span class="hl"><span class="s">"attributes"</span>: { <span class="s">"make"</span>: <span class="s">"BMW"</span>, <span class="s">"year"</span>: 2012,</span>  <span class="n">1</span>
+  <span class="hl">                <span class="s">"mileage"</span>: 220000 },</span>
+  <span class="s">"currentPrice"</span>: 11695, <span class="s">"bidCount"</span>: 10,
+  <span class="hl"><span class="s">"topBids"</span>: [</span>                         <span class="n">2</span>
+    { <span class="s">"bidderName"</span>: <span class="s">"Petras"</span>, <span class="s">"amount"</span>: 11695 },
+    { <span class="s">"bidderName"</span>: <span class="s">"Monika"</span>, <span class="s">"amount"</span>: 11595 } ],
+  <span class="s">"sellerId"</span>: <span class="s">"6b1bec…8796"</span>,
+  <span class="hl"><span class="s">"sellerName"</span>: <span class="s">"Tomas Petrauskas"</span>,</span>          <span class="n">3</span>
+  <span class="s">"status"</span>: <span class="s">"active"</span>,
+  <span class="s">"endAt"</span>: ISODate(<span class="s">"2026-12-11T12:00:00Z"</span>)
 }</pre>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card"><h3>Lanksti schema</h3><p><code>attributes</code> skiriasi pagal kategoriją: automobilis turi ridą, telefonas atmintį. Naujai kategorijai schemos keisti nereikia.</p></div>
-      <div class="card"><h3>Įterpimas (embedding)</h3><p><code>topBids</code>: aukciono puslapis nuskaitomas vienu skaitymu. Visa istorija saugoma <code>bids</code> (dokumento riba 16 MB).</p></div>
-      <div class="card"><h3>Denormalizacija</h3><p>Užsakymas kopijuoja pavadinimą ir kainą, statymas vardą. Nereikia „join“ operacijų.</p></div>
-      <div class="card"><h3>Apskaičiuotas reitingas</h3><p><code>ratingAvg</code> perskaičiuojamas agregacija ir įrašomas į vartotojo dokumentą.</p></div>
+    <div class="points">
+      <div class="point"><div class="num">1</div><h3>Savybės pagal kategoriją</h3>
+        <p>Automobilis turi ridą, telefonas atmintį. Naujai kategorijai schemos keisti nereikia.</p></div>
+      <div class="point"><div class="num">2</div><h3>5 naujausi statymai aukcione</h3>
+        <p>Puslapiui užtenka vieno dokumento. Visa istorija kolekcijoje <code>bids</code>.</p></div>
+      <div class="point"><div class="num">3</div><h3>Nukopijuotos reikšmės</h3>
+        <p>Sąrašui nereikia papildomų užklausų į <code>users</code>.</p></div>
+      <p class="muted" style="font-size:19px">Indeksas <code>{status, endAt}</code>: sąrašas skaito tik aktyvius aukcionus.</p>
     </div>
   </div>
 </section>
 
-<!-- 7 ─────────────────────────────────────────────────────────────── -->
+<!-- 4. Redis and ClickHouse ───────────────────────────────────────────── -->
 <section class="slide">
-  <div class="head"><h2>Užklausų kalba: MongoDB Query Language</h2><span class="tag t-mongo">MongoDB</span></div>
-  <p class="small muted" style="margin-top:-8px">Užklausos yra JSON (BSON) dokumentai, ne SQL tekstas. Operatoriai prasideda <code>$</code>. Pavyzdžiai iš mūsų kodo (pymongo):</p>
-  <div class="cols c2 roomy">
-    <div style="display:flex;flex-direction:column;gap:12px">
-<pre><span class="c"># Aktyvūs aukcionai, greičiausiai baigiami pirmi</span>
-db.auctions.find({<span class="s">"status"</span>: <span class="s">"active"</span>,
-                  <span class="s">"categoryId"</span>: cat_id})
-           .sort(<span class="s">"endAt"</span>, 1).limit(100)
-
-<span class="c"># Mano užsakymai: pirkėjas ARBA pardavėjas</span>
-db.orders.find({<span class="k">"$or"</span>: [{<span class="s">"buyerId"</span>: uid},
-                         {<span class="s">"sellerId"</span>: uid}]})</pre>
-<pre><span class="c"># Vartotojo reitingas: agregacijos konvejeris</span>
-db.reviews.aggregate([
-  {<span class="k">"$match"</span>: {<span class="s">"targetId"</span>: target_id}},
-  {<span class="k">"$group"</span>: {<span class="s">"_id"</span>: None,
-              <span class="s">"avg"</span>:   {<span class="k">"$avg"</span>: <span class="s">"$rating"</span>},
-              <span class="s">"count"</span>: {<span class="k">"$sum"</span>: 1}}}])</pre>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-<pre><span class="c"># Naujas statymas: vienas atominis atnaujinimas</span>
-db.auctions.update_one({<span class="s">"_id"</span>: auction_id}, {
-  <span class="k">"$set"</span>: {<span class="s">"currentPrice"</span>: amount, <span class="s">"leaderId"</span>: uid},
-  <span class="k">"$inc"</span>: {<span class="s">"bidCount"</span>: 1},
-  <span class="k">"$push"</span>: {<span class="s">"topBids"</span>: {<span class="k">"$each"</span>: [bid],
-                         <span class="k">"$position"</span>: 0,   <span class="c"># į priekį</span>
-                         <span class="k">"$slice"</span>: 5}}})   <span class="c"># palikti 5</span>
-
-<span class="c"># Uždarymas: sąlyginis atnaujinimas (tik jei dar active)</span>
-db.auctions.update_one({<span class="s">"_id"</span>: aid, <span class="s">"status"</span>: <span class="s">"active"</span>},
-                       {<span class="k">"$set"</span>: {<span class="s">"status"</span>: <span class="s">"ended"</span>}})
-
-<span class="c"># Stebimi: upsert, dublikatų nebūna</span>
-db.watchlist.update_one({<span class="s">"userId"</span>: uid, <span class="s">"auctionId"</span>: aid},
-  {<span class="k">"$setOnInsert"</span>: {<span class="s">"createdAt"</span>: now}}, upsert=True)</pre>
-    </div>
-  </div>
-</section>
-
-<!-- 8 ─────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>Redis: raktai ir komandos</h2><span class="tag t-redis">Redis</span></div>
-  <p class="small muted" style="margin-top:-8px">Atskiros užklausų kalbos nėra: klientas siunčia komandas (RESP protokolu). Kiekviena komanda dirba su vienu raktu ir jo duomenų struktūra.</p>
-  <table>
-    <tr><th style="width:15%">Paskirtis</th><th style="width:22%">Raktas</th><th style="width:35%">Komandos</th><th>Kodėl</th></tr>
-    <tr><td><b>Sesija</b></td><td><code>session:{token}</code></td><td><code>SET … EX 86400</code>, <code>GET</code>, <code>DEL</code></td><td>Reikšmė: vartotojo id. Galioja 24 h, atsijungus ištrinama.</td></tr>
-    <tr><td><b>Podėlis</b></td><td><code>auction:{id}</code></td><td><code>SET … EX 30</code>, <code>GET</code>, <code>DEL</code></td><td>Puslapis atsinaujina kas 3 s, todėl dauguma užklausų neina į MongoDB. Ištrinamas po statymo.</td></tr>
-    <tr><td><b>Podėlis</b></td><td><code>categories</code></td><td><code>SET … EX 3600</code></td><td>Kategorijos keičiasi retai.</td></tr>
-    <tr><td><b>Podėlis</b></td><td><code>report:{name}</code></td><td><code>SET … EX 300</code></td><td>Ataskaitos skaito visą įvykių lentelę.</td></tr>
-    <tr><td><b>Užraktas</b></td><td><code>lock:auction:{id}</code></td><td><code>SET … NX EX 5</code>, <code>DEL</code></td><td>Du statymai vienu metu negali abu perskaityti senos kainos ir abu laimėti.</td></tr>
-    <tr><td><b>Reitingas</b></td><td><code>trending</code> <span class="muted">(sorted set)</span></td><td><code>ZINCRBY trending 1 {id}</code>, <code>ZREVRANGE trending 0 9</code>, <code>ZREM</code></td><td>Aukcionai su daugiausiai statymų, Redis juos laiko surikiuotus.</td></tr>
-  </table>
-<pre style="margin-top:auto">&gt; <span class="k">SET</span> lock:auction:6b1a… 1 <span class="k">NX EX</span> 5     <span class="c">→ OK      (užraktas gautas)</span>
-&gt; <span class="k">SET</span> lock:auction:6b1a… 1 <span class="k">NX EX</span> 5     <span class="c">→ (nil)   (antras statymas gauna 409 „bandykite dar kartą“)</span></pre>
-</section>
-
-<!-- 9 ─────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>ClickHouse: įvykiai, SQL ir ataskaitos</h2><span class="tag t-ch">ClickHouse</span></div>
-  <div class="cols c2 lg">
-    <div style="display:flex;flex-direction:column;gap:12px">
-<pre><span class="k">CREATE TABLE</span> events (
-  event_time  DateTime,
-  event_type  <span class="k">LowCardinality</span>(String),
-  user_id     String,
-  auction_id  String,
-  category_id String,
-  amount      Float64
-) <span class="k">ENGINE</span> = MergeTree
-<span class="k">PARTITION BY</span> toYYYYMM(event_time)
-<span class="k">ORDER BY</span> (event_type, event_time);</pre>
-      <div class="card soft"><h3>Įvykiai</h3><p><code>user_registered</code>, <code>auction_created</code>, <code>bid_placed</code>, <code>auction_ended</code>, <code>order_paid</code>. Įrašomi iš API, kai įvyksta veiksmas.</p></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-<pre><span class="c">-- Statymai ir pardavimų suma pagal kategoriją</span>
-<span class="k">SELECT</span> category_id,
-       <span class="k">countIf</span>(event_type = <span class="s">'bid_placed'</span>) <span class="k">AS</span> bids,
-       <span class="k">sumIf</span>(amount, event_type = <span class="s">'auction_ended'</span>
-                     <span class="k">AND</span> amount &gt; 0) <span class="k">AS</span> sales_value
-<span class="k">FROM</span> events
-<span class="k">WHERE</span> category_id != <span class="s">''</span>
-<span class="k">GROUP BY</span> category_id <span class="k">ORDER BY</span> sales_value <span class="k">DESC</span></pre>
-      <div class="card"><h3>5 ataskaitos (rezultatai Redis podėlyje 5 min.)</h3>
-        <ul>
-          <li>nauji vartotojai ir aukcionai per dieną <span class="muted">(materialized view)</span></li>
-          <li>statymai ir pardavimų suma pagal kategoriją</li>
-          <li>statymai pagal paros valandą</li>
-          <li>geriausi pardavėjai</li>
-          <li>vidutinė pradinė ir galutinė kaina pagal kategoriją</li>
-        </ul></div>
-    </div>
-  </div>
-  <p class="note">Užklausų kalba: SQL dialektas su analitinėmis funkcijomis (<code>countIf</code>, <code>sumIf</code>, <code>toHour</code>, <code>any</code>).</p>
-</section>
-
-<!-- 10 ────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>Saugojimas: MongoDB (WiredTiger)</h2><span class="tag t-mongo">MongoDB</span></div>
+  <h2>Duomenų modelis: Redis ir ClickHouse</h2>
   <div class="cols c2">
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card"><h3>Formatas: BSON</h3><p>Dvejetainis JSON su tipais (ObjectId, Date, Int, Double). Dokumentas iki 16 MB.</p></div>
-      <div class="card"><h3>B-medžiai</h3><p>Kolekcija ir kiekvienas indeksas yra atskiras B-medis diske. Duomenys suspaudžiami (<code>snappy</code>), indeksai prefiksiniu suspaudimu.</p></div>
-      <div class="card"><h3>Žurnalas (WAL) ir kontroliniai taškai</h3><p>Pakeitimas pirma įrašomas į žurnalą (journal). Kas 60 s visa būsena išsaugoma diske (checkpoint). Po gedimo atstatoma iš žurnalo.</p></div>
-      <div class="card"><h3>Lygiagretumas</h3><p>Užraktai dokumento lygiu, MVCC. Vieno dokumento operacija yra atominė.</p></div>
+    <div class="db redis">
+      <h3>Redis</h3>
+      <div class="rows">
+        <div class="row"><b>Sesijos</b><span><code>session:{token}</code> → vartotojo id, galioja 24 h</span></div>
+        <div class="row"><b>Podėlis</b><span><code>auction:{id}</code> 30 s, ataskaitos 5 min.<br>Pasikeitus aukcionui, ištrinama.</span></div>
+        <div class="row"><b>Užraktas statymui</b><span><code>SET lock:auction:{id} NX EX 5</code><br>Du statymai vienu metu neperskaito senos kainos.</span></div>
+      </div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-<pre><span class="c"># 11 indeksų, sukuriami paleidžiant (db.py)</span>
-db.users.create_index(<span class="s">"email"</span>, unique=True)
-db.auctions.create_index([(<span class="s">"status"</span>,1), (<span class="s">"endAt"</span>,1)])
-db.bids.create_index([(<span class="s">"auctionId"</span>,1), (<span class="s">"createdAt"</span>,-1)])
-db.watchlist.create_index([(<span class="s">"userId"</span>,1),
-                           (<span class="s">"auctionId"</span>,1)], unique=True)
-…</pre>
-      <div class="card"><h3>explain(): aktyvių aukcionų sąrašas</h3>
-        <table>
-          <tr><th>Planas</th><th>Perskaityta</th><th>Grąžinta</th></tr>
-          <tr><td>be indekso: <code>COLLSCAN → SORT</code></td><td>76 dok.</td><td>15</td></tr>
-          <tr><td>su indeksu: <code>IXSCAN → FETCH</code></td><td>15 dok.</td><td>15</td></tr>
-        </table>
-        <p class="small muted" style="margin-top:8px">Su indeksu rūšiuoti nereikia: B-medis jau surikiuotas pagal <code>endAt</code>.</p></div>
-      <p class="note">Unikalus indeksas sustabdo dvi registracijas tuo pačiu el. paštu vienu metu (patikrinimas kode nėra atominis).</p>
-      <div class="card"><h3>GridFS: aukcionų paveikslėliai</h3><p>Failai saugomi 255 KB gabalais: <code>fs.files</code> + <code>fs.chunks</code>. Kiekvienam aukcionui sugeneruojamas unikalus SVG.</p></div>
+    <div class="db ch">
+      <h3>ClickHouse</h3>
+      <div class="rows">
+        <div class="row"><b>Lentelė <code>events</code></b><span>registracija, naujas aukcionas, statymas, aukciono pabaiga, apmokėjimas</span></div>
+        <div class="row"><b>Stulpelinė, MergeTree</b><span><code>ORDER BY (event_type, event_time)</code><br><code>PARTITION BY</code> mėnuo</span></div>
+        <div class="row"><b>5 ataskaitos</b><span>pvz. statymai ir pardavimai pagal kategoriją, geriausi pardavėjai</span></div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- 11 ────────────────────────────────────────────────────────────── -->
+<!-- 5. API ────────────────────────────────────────────────────────────── -->
 <section class="slide">
-  <div class="head"><h2>Saugojimas: Redis ir ClickHouse</h2><span class="tag t-redis">Redis</span><span class="tag t-ch">ClickHouse</span></div>
+  <h2>API</h2>
   <div class="cols c2">
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card"><h3>Viskas operatyviojoje atmintyje</h3><p>Raktai laikomi maišos lentelėje (hash table), paieška O(1). Lentelė didinama palaipsniui (incremental rehashing), kad neblokuotų.</p></div>
-      <div class="card"><h3>Sorted set</h3><p>Praleidimų sąrašas (skip list) + maišos lentelė: įterpimas O(log N), viršūnė per <code>ZREVRANGE</code>. Mažos aibės saugomos kompaktiškai (listpack).</p></div>
-      <div class="card"><h3>TTL</h3><p>Pasibaigę raktai trinami tingiai (kai paliečiami) ir periodiškai (atsitiktinė imtis).</p></div>
-      <div class="card"><h3>Išlikimas diske</h3><p><b>RDB</b>: periodinė momentinė kopija (fork). <b>AOF</b>: kiekviena komanda prirašoma į žurnalą.</p></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card"><h3>Stulpelinis saugojimas</h3><p>Kiekvienas stulpelis atskirame faile, suspaustas (LZ4). Ataskaita skaito tik reikalingus stulpelius.</p></div>
-      <div class="card"><h3>MergeTree (LSM idėja)</h3><p>Kiekvienas įterpimas sukuria nekeičiamą, pagal <code>ORDER BY</code> surikiuotą dalį (part). Fone dalys sujungiamos į didesnes. Mes naudojame <code>async_insert</code>, kad mažų dalių būtų mažiau.</p></div>
-      <svg viewBox="0 0 520 96" width="100%" height="96">
-        <g font-size="13" fill="#1d2433">
-          <rect x="0" y="6"  width="90" height="22" rx="4" fill="#fdf8dc" stroke="#e8d98a"/><text x="45" y="22" text-anchor="middle">part 1</text>
-          <rect x="0" y="36" width="90" height="22" rx="4" fill="#fdf8dc" stroke="#e8d98a"/><text x="45" y="52" text-anchor="middle">part 2</text>
-          <rect x="0" y="66" width="90" height="22" rx="4" fill="#fdf8dc" stroke="#e8d98a"/><text x="45" y="82" text-anchor="middle">part 3</text>
-          <path d="M100 47 H190" stroke="#8b95a7" stroke-width="2"/><path d="M190 47 l-8 -5 v10 z" fill="#8b95a7"/>
-          <text x="145" y="38" text-anchor="middle" fill="#5d6679" font-size="12">merge</text>
-          <rect x="200" y="30" width="150" height="34" rx="4" fill="#f6e9a6" stroke="#d6c25a"/><text x="275" y="52" text-anchor="middle">part 1_3 (surikiuota)</text>
-          <text x="370" y="30" fill="#5d6679" font-size="12">retas (sparse) indeksas:</text>
-          <text x="370" y="48" fill="#5d6679" font-size="12">1 žymė kas 8192 eilutes,</text>
-          <text x="370" y="66" fill="#5d6679" font-size="12">telpa atmintyje</text>
-        </g>
-      </svg>
-      <div class="card"><h3>Particijos ir išankstinis agregavimas</h3><p><code>PARTITION BY</code> mėnuo: senas mėnuo ištrinamas iš karto. Materialized view rašo dienos sumas į <code>SummingMergeTree</code>, kuris sumuoja eilutes jungimo metu.</p></div>
+    <div class="imgbox"><img src="img/swagger.png" alt="Swagger UI su E-Auction API"></div>
+    <div class="list">
+      <div><b>REST, ~30 endpointų</b><span>vartotojai, aukcionai, statymai, užsakymai, atsiliepimai, ataskaitos</span></div>
+      <div><b>Swagger <code>/docs</code></b><span>FastAPI sugeneruoja dokumentaciją automatiškai, užklausas galima išbandyti</span></div>
+      <div><b>Prisijungimas</b><span><code>POST /login</code> → raktas → <code>Authorization: Bearer</code>, serveris jį tikrina Redis</span></div>
+      <div><b>Klaidos</b><span>standartiniai HTTP kodai: 400, 401, 403, 404</span></div>
     </div>
   </div>
 </section>
 
-<!-- 12 ────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>Išskirstymas: MongoDB replikacija ir skaidymas</h2><span class="tag t-mongo">MongoDB</span></div>
-  <div class="cols c2">
-    <div style="display:flex;flex-direction:column;gap:10px">
-      <h3>Replikacija: replica set</h3>
-      <svg viewBox="0 0 520 190" width="100%" height="190">
-        <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#00684a"/></marker></defs>
-        <g font-size="14">
-          <rect x="10" y="6" width="120" height="40" rx="8" fill="#f4f6f9" stroke="#dde2ea"/><text x="70" y="31" text-anchor="middle">Programa</text>
-          <line x1="132" y1="26" x2="196" y2="26" stroke="#8b95a7" stroke-width="2"/><text x="164" y="18" text-anchor="middle" font-size="12" fill="#5d6679">rašymai</text>
-          <rect x="200" y="4" width="150" height="46" rx="8" fill="#00684a"/><text x="275" y="32" text-anchor="middle" fill="#fff" font-weight="700">Primary</text>
-          <rect x="90" y="132" width="150" height="46" rx="8" fill="#e8f5ee" stroke="#a8d8bd"/><text x="165" y="160" text-anchor="middle">Secondary</text>
-          <rect x="310" y="132" width="150" height="46" rx="8" fill="#e8f5ee" stroke="#a8d8bd"/><text x="385" y="160" text-anchor="middle">Secondary</text>
-          <line x1="255" y1="52" x2="180" y2="128" stroke="#00684a" stroke-width="2" marker-end="url(#a2)"/>
-          <line x1="295" y1="52" x2="370" y2="128" stroke="#00684a" stroke-width="2" marker-end="url(#a2)"/>
-          <text x="275" y="98" text-anchor="middle" font-size="13" fill="#00684a">oplog</text>
-          <line x1="242" y1="155" x2="308" y2="155" stroke="#8b95a7" stroke-dasharray="4 4"/><text x="275" y="146" text-anchor="middle" font-size="11" fill="#5d6679">heartbeat</text>
-        </g>
-      </svg>
-      <ul class="small">
-        <li>Visi rašymai eina į <b>primary</b>, jis juos įrašo į <b>oplog</b>. Secondary mazgai asinchroniškai kartoja oplog.</li>
-        <li>Primary nebeatsako, likę mazgai išsirenka naują (balsavimas pagal Raft idėją, reikia daugumos).</li>
-        <li><code>writeConcern: "majority"</code>: rašymas patvirtinamas, kai jį turi dauguma mazgų, todėl jis išlieka po primary pakeitimo.</li>
-      </ul>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:10px">
-      <h3>Skaidymas: sharding</h3>
-      <svg viewBox="0 0 520 190" width="100%" height="190">
-        <g font-size="14">
-          <rect x="185" y="4" width="150" height="40" rx="8" fill="#f4f6f9" stroke="#dde2ea"/><text x="260" y="29" text-anchor="middle">Programa</text>
-          <line x1="260" y1="46" x2="260" y2="68" stroke="#8b95a7" stroke-width="2"/>
-          <rect x="185" y="70" width="150" height="40" rx="8" fill="#00684a"/><text x="260" y="95" text-anchor="middle" fill="#fff" font-weight="700">mongos</text>
-          <rect x="390" y="70" width="125" height="40" rx="8" fill="#fff" stroke="#a8d8bd" stroke-dasharray="4 3"/><text x="452" y="95" text-anchor="middle" font-size="13">config servers</text>
-          <line x1="337" y1="90" x2="388" y2="90" stroke="#8b95a7" stroke-dasharray="4 4"/>
-          <line x1="230" y1="112" x2="85" y2="140" stroke="#8b95a7" stroke-width="2"/>
-          <line x1="260" y1="112" x2="260" y2="140" stroke="#8b95a7" stroke-width="2"/>
-          <line x1="290" y1="112" x2="435" y2="140" stroke="#8b95a7" stroke-width="2"/>
-          <rect x="15"  y="142" width="140" height="44" rx="8" fill="#e8f5ee" stroke="#a8d8bd"/><text x="85"  y="162" text-anchor="middle">Shard A</text><text x="85" y="179" text-anchor="middle" font-size="11" fill="#5d6679">replica set</text>
-          <rect x="190" y="142" width="140" height="44" rx="8" fill="#e8f5ee" stroke="#a8d8bd"/><text x="260" y="162" text-anchor="middle">Shard B</text><text x="260" y="179" text-anchor="middle" font-size="11" fill="#5d6679">replica set</text>
-          <rect x="365" y="142" width="140" height="44" rx="8" fill="#e8f5ee" stroke="#a8d8bd"/><text x="435" y="162" text-anchor="middle">Shard C</text><text x="435" y="179" text-anchor="middle" font-size="11" fill="#5d6679">replica set</text>
-        </g>
-      </svg>
-      <ul class="small">
-        <li>Kolekcija dalijama pagal <b>shard key</b> į gabalus (chunks). <code>mongos</code> nukreipia užklausą į reikiamą shard. Balansuotojas perkelia gabalus.</li>
-        <li>Rakto tipai: intervalinis (range) arba maišos (hashed).</li>
-        <li>Mums: <code>bids</code> pagal <code>{auctionId: "hashed"}</code>. Vieno aukciono statymai viename shard, aukcionai tolygiai paskirstyti.</li>
-      </ul>
-    </div>
-  </div>
-  <p class="note">Mūsų demo: vienas MongoDB mazgas Docker konteineryje. Replikacija ir skaidymas konfigūruojami serveryje, programos kodas lieka toks pat (keičiasi tik prisijungimo eilutė).</p>
-</section>
-
-<!-- 13 ────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>Išskirstymas: Redis ir ClickHouse</h2><span class="tag t-redis">Redis</span><span class="tag t-ch">ClickHouse</span></div>
-  <div class="cols c2 lg">
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card"><h3>Replikacija</h3><p>Pagrindinis mazgas asinchroniškai siunčia komandų srautą replikoms. Replikos tinka skaitymui. <b>Sentinel</b> stebi mazgus ir sugedus pagrindiniam paaukština repliką.</p></div>
-      <div class="card"><h3>Skaidymas: Redis Cluster</h3><p>16384 maišos lizdai (hash slots): <code>CRC16(raktas) mod 16384</code>. Kiekvienas mazgas turi dalį lizdų. Pvz. <code>session:*</code> raktai pasiskirsto tolygiai.</p></div>
-      <div class="card"><h3>Ką reikėtų žinoti mums</h3><p>Replikacija asinchroninė: po gedimo užraktas gali būti prarastas. Tam skirtas <b>Redlock</b> (užraktas daugumoje nepriklausomų mazgų).</p></div>
-    </div>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card"><h3>Replikacija: ReplicatedMergeTree</h3><p>Kiekviena replika priima rašymus (multi-master). Naujų dalių sąrašą koordinuoja <b>ClickHouse Keeper</b> (Raft), replikos parsisiunčia trūkstamas dalis.</p></div>
-      <div class="card"><h3>Skaidymas: Distributed lentelė</h3><p>Lentelė be duomenų, kuri užklausą išsiunčia visiems shard, o rezultatus sujungia. Rašant eilutė nukreipiama pagal skaidymo raktą, pvz. <code>cityHash64(auction_id)</code>.</p></div>
-      <div class="card"><h3>Particijos ≠ shard</h3><p>Mūsų <code>PARTITION BY toYYYYMM</code> dalija duomenis viename serveryje (pagal mėnesį), o shard paskirsto juos tarp serverių.</p></div>
-    </div>
-  </div>
-</section>
-
-<!-- 14 ────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <div class="head"><h2>API ir dokumentacija</h2><span class="tag t-api">FastAPI</span></div>
-  <div class="cols c2">
-    <div class="imgbox"><img src="img/swagger.png" alt="Swagger UI su E-Auction API prieigos taškais"></div>
-    <div style="display:flex;flex-direction:column;gap:14px">
-      <table>
-        <tr><th>Grupė</th><th>Prieigos taškai</th></tr>
-        <tr><td>Users</td><td><code>POST /register</code> <code>/login</code> <code>/logout</code>, <code>GET /me</code></td></tr>
-        <tr><td>Auctions</td><td>CRUD, <code>GET /auctions/trending</code></td></tr>
-        <tr><td>Bids</td><td><code>POST /auctions/{id}/bids</code></td></tr>
-        <tr><td>Orders</td><td><code>POST /orders/{id}/pay</code> <code>/complete</code></td></tr>
-        <tr><td>Images</td><td><code>GET /images/{id}</code>, <code>POST /auctions/{id}/images</code></td></tr>
-        <tr><td>Watchlist, Reviews</td><td>stebėti, atsiliepimas po užsakymo</td></tr>
-        <tr><td>Reports</td><td>5 × <code>GET /reports/…</code></td></tr>
-      </table>
-      <ul class="small">
-        <li>Dokumentacija generuojama automatiškai: <b>Swagger UI</b> <code>/docs</code>, OpenAPI schema <code>/openapi.json</code>.</li>
-        <li>Prisijungus gaunamas atsitiktinis raktas, jis saugomas Redis (<code>session:{token}</code>) ir siunčiamas antraštėje <code>Authorization: Bearer</code>.</li>
-        <li>Klaidos: standartiniai HTTP kodai (400, 401, 404, 409).</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- 15 ────────────────────────────────────────────────────────────── -->
+<!-- 6. Demo ───────────────────────────────────────────────────────────── -->
 <section class="slide">
   <h2>Demo</h2>
-  <div class="cols c2">
-    <ol style="margin:0;padding-left:28px" class="demo">
-      <li>Aukcionų sąrašas ir filtras pagal kategoriją</li>
-      <li>Naujas aukcionas su nuotrauka: laukai keičiasi pagal kategoriją</li>
-      <li>Du naršyklės langai statymus kelia vienas prieš kitą</li>
-      <li>Per mažas statymas atmetamas</li>
-      <li>Aukcionas baigiasi, sukuriamas užsakymas</li>
-      <li>Apmokėti, patvirtinti, palikti atsiliepimą</li>
-      <li>Ataskaitos ir Redis podėlis terminale</li>
-    </ol>
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="card soft"><h3>Ką parodysime terminale</h3>
-<pre style="font-size:15.5px">redis-cli keys '*'
-redis-cli ttl report:daily
-mongosh eauction --eval \
-  'db.auctions.findOne({bidCount: {$gt: 0}})'
-clickhouse-client -q \
-  "SELECT event_type, count() FROM events
-   GROUP BY event_type"</pre></div>
-      <p class="note">Testiniai duomenys: 25 vartotojai, 76 aukcionai su paveikslėliais (GridFS), 358 statymai, 54 užsakymai, 26 atsiliepimai ir apie 560 įvykių ClickHouse (<code>seed_demo.py</code>).</p>
-    </div>
+  <div class="flow">
+    <div>Aukcionas<small>naujas, su nuotrauka</small></div><b>→</b>
+    <div>Statymai<small>du langai</small></div><b>→</b>
+    <div>Ataskaitos<small>ClickHouse</small></div><b>→</b>
+    <div>Pabaiga<small>sukuriamas užsakymas</small></div><b>→</b>
+    <div>Užsakymas<small>apmokėti, įvertinti</small></div>
+  </div>
+  <div class="who-drives" style="margin-bottom:auto">
+    <div><b>Langas A</b> · pardavėjas<br><code>user1@demo.lt</code></div>
+    <div><b>Langas B</b> · pirkėjas<br><code>user2@demo.lt</code></div>
   </div>
 </section>
 
-<!-- 16 ────────────────────────────────────────────────────────────── -->
-<section class="slide">
-  <h2>Santrauka</h2>
-  <table class="sum">
-    <tr><th style="width:24%">Tema</th><th><span class="tag t-mongo">MongoDB</span></th><th><span class="tag t-redis">Redis</span></th><th><span class="tag t-ch">ClickHouse</span></th></tr>
-    <tr><td><b>Paskirtis</b></td><td>pagrindiniai duomenys</td><td>sesijos, podėlis, užraktai</td><td>analitika, ataskaitos</td></tr>
-    <tr><td><b>Užklausų kalba</b></td><td>MQL: JSON užklausos, agregacijos konvejeris</td><td>komandos (SET, GET, ZINCRBY…)</td><td>SQL dialektas</td></tr>
-    <tr><td><b>Saugojimas</b></td><td>BSON, WiredTiger B-medžiai, žurnalas</td><td>atmintis, maišos lentelė, skip list; RDB/AOF</td><td>stulpeliai, MergeTree dalys, retas indeksas</td></tr>
-    <tr><td><b>Replikacija</b></td><td>replica set, oplog, rinkimai</td><td>asinchroninės replikos, Sentinel</td><td>ReplicatedMergeTree + Keeper</td></tr>
-    <tr><td><b>Skaidymas</b></td><td>sharding pagal shard key</td><td>Redis Cluster, 16384 lizdai</td><td>Distributed lentelė</td></tr>
-  </table>
-  <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:flex-end">
-    <p class="muted">Išeities tekstai: Git repozitorija ir e-mokymai.</p>
-    <p style="font-size:44px;font-weight:700">Klausimai?</p>
-  </div>
+<!-- 7. Questions ──────────────────────────────────────────────────────── -->
+<section class="slide title">
+  <h1>Ačiū! Klausimai?</h1>
+  <div class="sub">github.com/nojusbuc/ndb-eauction</div>
 </section>
 
 </body>
