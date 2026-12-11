@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>E-aukcionų sistema — NDB projektas</title>
+<style>
+  /* One slide = one 1280x720 page. In the browser the slides are stacked; build.sh prints them to a PDF. */
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --ink: #1d2433; --muted: #5d6679; --line: #dde2ea; --soft: #f4f6f9; --accent: #2f5bd3;
+    --mongo: #00684a; --mongo-bg: #e8f5ee;
+    --redis: #c6302b; --redis-bg: #fcebea;
+    --ch: #8a6d00;    --ch-bg: #fdf8dc;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: #e7eaf0; color: var(--ink);
+    font-family: -apple-system, "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    counter-reset: slide;
+  }
+  .slide {
+    width: 1280px; height: 720px; margin: 24px auto; padding: 56px 80px 60px;
+    background: #fff; position: relative; overflow: hidden;
+    display: flex; flex-direction: column; gap: 32px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.12);
+    counter-increment: slide;
+  }
+  .slide::after {
+    content: counter(slide); position: absolute; right: 80px; bottom: 24px; font-size: 15px; color: #9aa3b2;
+  }
+  @media print {
+    body { background: none; }
+    .slide { margin: 0; box-shadow: none; break-after: page; }
+  }
+
+  h1 { font-size: 72px; margin: 0; letter-spacing: -1px; }
+  h2 { font-size: 40px; margin: 0; letter-spacing: -.5px; }
+  h3 { font-size: 24px; margin: 0; }
+  p { font-size: 24px; line-height: 1.4; margin: 0; }
+  code, pre { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  code { font-size: .88em; background: var(--soft); padding: 2px 7px; border-radius: 5px; }
+  pre {
+    margin: 0; font-size: 17px; line-height: 1.6; background: #1f2430; color: #e6e9ef;
+    padding: 22px 26px; border-radius: 12px; white-space: pre; overflow: hidden;
+  }
+  pre .s { color: #a5d6a7; }
+  pre .hl { background: rgba(255, 204, 102, .18); border-radius: 4px; padding: 1px 3px; }
+  pre .n { color: #ffcc66; font-weight: 700; }
+  .muted { color: var(--muted); }
+  .cols { display: grid; gap: 48px; flex: 1; min-height: 0; align-items: start; }
+  .c2 { grid-template-columns: 1fr 1fr; }
+
+  /* title */
+  .title { background: #1f2430; color: #fff; justify-content: center; gap: 22px; }
+  .title::after { display: none; }
+  .title .sub { font-size: 28px; color: #c5cbd6; max-width: 900px; line-height: 1.4; }
+  .title .dbs { display: flex; gap: 12px; margin-top: 16px; }
+  .title .dbs span { font-size: 18px; padding: 7px 16px; border-radius: 99px; border: 1px solid #4a5263; color: #e6e9ef; }
+  .title .who { margin-top: 56px; font-size: 22px; color: #c5cbd6; }
+
+  /* numbered points */
+  .points { display: flex; flex-direction: column; gap: 26px; }
+  .point { display: grid; grid-template-columns: 44px 1fr; gap: 0 14px; align-items: start; }
+  .point .num { width: 40px; height: 40px; border-radius: 50%; background: #ffcc66; color: #1f2430;
+                font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+  .point h3 { margin-top: 5px; }
+  .point p { grid-column: 2; font-size: 20px; color: var(--muted); margin-top: 4px; }
+
+  /* collection chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chips span { font-family: "SF Mono", Menlo, monospace; font-size: 17px; padding: 6px 14px; border-radius: 8px;
+                background: var(--mongo-bg); color: var(--mongo); }
+  .chips span.main { background: var(--mongo); color: #fff; }
+
+  /* Redis / ClickHouse */
+  .db h3 { font-size: 26px; margin-bottom: 18px; }
+  .db.redis h3 { color: var(--redis); }
+  .db.ch h3 { color: var(--ch); }
+  .rows { display: flex; flex-direction: column; gap: 14px; }
+  .row { border-radius: 12px; padding: 16px 20px; }
+  .redis .row { background: var(--redis-bg); }
+  .ch .row { background: var(--ch-bg); }
+  .row b { font-size: 21px; display: block; margin-bottom: 4px; }
+  .row span { font-size: 18px; color: var(--muted); line-height: 1.4; }
+  .row code { background: rgba(255,255,255,.7); }
+
+  /* API */
+  .imgbox { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; height: 100%; }
+  .imgbox img { width: 100%; display: block; }
+  .list { display: flex; flex-direction: column; gap: 28px; }
+  .list div b { font-size: 24px; display: block; margin-bottom: 6px; }
+  .list div span { font-size: 20px; color: var(--muted); line-height: 1.45; }
+
+  /* demo */
+  .flow { display: flex; align-items: stretch; gap: 12px; margin-top: auto; }
+  .flow div { flex: 1; text-align: center; padding: 34px 8px; border-radius: 12px; background: var(--soft);
+              font-size: 21px; font-weight: 600; }
+  .flow div small { display: block; font-weight: 400; color: var(--muted); font-size: 16px; margin-top: 6px; }
+  .flow b { color: #9aa3b2; font-size: 24px; align-self: center; }
+  .who-drives { display: flex; gap: 24px; }
+  .who-drives div { flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; font-size: 20px; }
+  .who-drives code { font-size: 17px; }
+
+  svg text { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title ─────────────────────────────────────────────────────────── -->
+<section class="slide title">
+  <h1>E-aukcionų sistema</h1>
+  <div class="sub">Pardavėjas paskelbia prekę, pirkėjai kelia statymus, laimėtojas apmoka, abi pusės vienas kitą įvertina.</div>
+  <div class="dbs"><span>MongoDB</span><span>Redis</span><span>ClickHouse</span><span>FastAPI</span><span>React</span></div>
+  <div class="who">Nojus Matas Bucevičius, Liepa Urbonaitė · Nereliacinės duomenų bazės · 2026-12-11</div>
+</section>
+
+<!-- 2. Architecture ───────────────────────────────────────────────────── -->
+<section class="slide">
+  <h2>Architektūra</h2>
+  <svg viewBox="0 0 1120 500" width="1120" height="500">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#8b95a7"/>
+      </marker>
+    </defs>
+    <!-- frontend -->
+    <rect x="370" y="0" width="380" height="80" rx="12" fill="#f4f6f9" stroke="#dde2ea"/>
+    <text x="560" y="36" text-anchor="middle" font-size="24" font-weight="700" fill="#1d2433">React</text>
+    <text x="560" y="62" text-anchor="middle" font-size="18" fill="#5d6679">klientinė dalis, naršyklėje</text>
+    <line x1="560" y1="82" x2="560" y2="150" stroke="#8b95a7" stroke-width="2" marker-start="url(#ar)" marker-end="url(#ar)"/>
+    <text x="578" y="122" font-size="18" fill="#5d6679">REST API, JSON</text>
+    <!-- backend -->
+    <rect x="320" y="152" width="480" height="96" rx="12" fill="#e8eefc" stroke="#b9c8f2"/>
+    <text x="560" y="192" text-anchor="middle" font-size="24" font-weight="700" fill="#2f5bd3">FastAPI (Python)</text>
+    <text x="560" y="224" text-anchor="middle" font-size="18" fill="#1d2433">foninis procesas: kas 5 s uždaro pasibaigusius aukcionus</text>
+    <!-- arrows -->
+    <line x1="420" y1="250" x2="190" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="560" y1="250" x2="560" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
+    <line x1="700" y1="250" x2="930" y2="318" stroke="#8b95a7" stroke-width="2" marker-end="url(#ar)"/>
+    <!-- docker frame -->
+    <rect x="2" y="298" width="1116" height="200" rx="14" fill="none" stroke="#c4cad6" stroke-dasharray="6 6"/>
+    <text x="20" y="488" font-size="15" fill="#8b95a7">Docker Compose</text>
+    <!-- mongo -->
+    <rect x="30" y="322" width="320" height="140" rx="12" fill="#e8f5ee" stroke="#a8d8bd"/>
+    <text x="190" y="362" text-anchor="middle" font-size="26" font-weight="700" fill="#00684a">MongoDB</text>
+    <text x="190" y="398" text-anchor="middle" font-size="19" fill="#1d2433">pagrindiniai duomenys</text>
+    <text x="190" y="426" text-anchor="middle" font-size="17" fill="#5d6679">vartotojai, aukcionai, statymai…</text>
+    <!-- redis -->
+    <rect x="400" y="322" width="320" height="140" rx="12" fill="#fcebea" stroke="#efb9b6"/>
+    <text x="560" y="362" text-anchor="middle" font-size="26" font-weight="700" fill="#c6302b">Redis</text>
+    <text x="560" y="398" text-anchor="middle" font-size="19" fill="#1d2433">laikini ir greiti duomenys</text>
+    <text x="560" y="426" text-anchor="middle" font-size="17" fill="#5d6679">sesijos, podėlis, užraktai</text>
+    <!-- clickhouse -->
+    <rect x="770" y="322" width="320" height="140" rx="12" fill="#fdf8dc" stroke="#e8d98a"/>
+    <text x="930" y="362" text-anchor="middle" font-size="26" font-weight="700" fill="#8a6d00">ClickHouse</text>
+    <text x="930" y="398" text-anchor="middle" font-size="19" fill="#1d2433">analitika</text>
+    <text x="930" y="426" text-anchor="middle" font-size="17" fill="#5d6679">įvykiai ir ataskaitos</text>
+  </svg>
+</section>
+
+<!-- 3. MongoDB ────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <h2>Duomenų modelis: MongoDB</h2>
+  <div class="chips">
+    <span>users</span><span>categories</span><span class="main">auctions</span><span>bids</span>
+    <span>orders</span><span>reviews</span><span>watchlist</span>
+  </div>
+  <div class="cols" style="grid-template-columns: 1.05fr 1fr; gap: 44px">
+<pre>{
+  <span class="s">"title"</span>: <span class="s">"BMW 320d"</span>,
+  <span class="s">"categoryId"</span>: <span class="s">"6b16e0…a678"</span>,
+  <span class="hl"><span class="s">"attributes"</span>: { <span class="s">"make"</span>: <span class="s">"BMW"</span>, <span class="s">"year"</span>: 2012,</span>  <span class="n">1</span>
+  <span class="hl">                <span class="s">"mileage"</span>: 220000 },</span>
+  <span class="s">"currentPrice"</span>: 11695, <span class="s">"bidCount"</span>: 10,
+  <span class="hl"><span class="s">"topBids"</span>: [</span>                         <span class="n">2</span>
+    { <span class="s">"bidderName"</span>: <span class="s">"Petras"</span>, <span class="s">"amount"</span>: 11695 },
+    { <span class="s">"bidderName"</span>: <span class="s">"Monika"</span>, <span class="s">"amount"</span>: 11595 } ],
+  <span class="s">"sellerId"</span>: <span class="s">"6b1bec…8796"</span>,
+  <span class="hl"><span class="s">"sellerName"</span>: <span class="s">"Tomas Petrauskas"</span>,</span>          <span class="n">3</span>
+  <span class="s">"status"</span>: <span class="s">"active"</span>,
+  <span class="s">"endAt"</span>: ISODate(<span class="s">"2026-12-11T12:00:00Z"</span>)
+}</pre>
+    <div class="points">
+      <div class="point"><div class="num">1</div><h3>Savybės pagal kategoriją</h3>
+        <p>Automobilis turi ridą, telefonas atmintį. Naujai kategorijai schemos keisti nereikia.</p></div>
+      <div class="point"><div class="num">2</div><h3>5 naujausi statymai aukcione</h3>
+        <p>Puslapiui užtenka vieno dokumento. Visa istorija kolekcijoje <code>bids</code>.</p></div>
+      <div class="point"><div class="num">3</div><h3>Nukopijuotos reikšmės</h3>
+        <p>Sąrašui nereikia papildomų užklausų į <code>users</code>.</p></div>
+      <p class="muted" style="font-size:19px">Indeksas <code>{status, endAt}</code>: sąrašas skaito tik aktyvius aukcionus.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Redis and ClickHouse ───────────────────────────────────────────── -->
+<section class="slide">
+  <h2>Duomenų modelis: Redis ir ClickHouse</h2>
+  <div class="cols c2">
+    <div class="db redis">
+      <h3>Redis</h3>
+      <div class="rows">
+        <div class="row"><b>Sesijos</b><span><code>session:{token}</code> → vartotojo id, galioja 24 h</span></div>
+        <div class="row"><b>Podėlis</b><span><code>auction:{id}</code> 30 s, ataskaitos 5 min.<br>Pasikeitus aukcionui, ištrinama.</span></div>
+        <div class="row"><b>Užraktas statymui</b><span><code>SET lock:auction:{id} NX EX 5</code><br>Du statymai vienu metu neperskaito senos kainos.</span></div>
+      </div>
+    </div>
+    <div class="db ch">
+      <h3>ClickHouse</h3>
+      <div class="rows">
+        <div class="row"><b>Lentelė <code>events</code></b><span>registracija, naujas aukcionas, statymas, aukciono pabaiga, apmokėjimas</span></div>
+        <div class="row"><b>Stulpelinė, MergeTree</b><span><code>ORDER BY (event_type, event_time)</code><br><code>PARTITION BY</code> mėnuo</span></div>
+        <div class="row"><b>5 ataskaitos</b><span>pvz. statymai ir pardavimai pagal kategoriją, geriausi pardavėjai</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. API ────────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <h2>API</h2>
+  <div class="cols c2">
+    <div class="imgbox"><img src="img/swagger.png" alt="Swagger UI su E-Auction API"></div>
+    <div class="list">
+      <div><b>REST, ~30 endpointų</b><span>vartotojai, aukcionai, statymai, užsakymai, atsiliepimai, ataskaitos</span></div>
+      <div><b>Swagger <code>/docs</code></b><span>FastAPI sugeneruoja dokumentaciją automatiškai, užklausas galima išbandyti</span></div>
+      <div><b>Prisijungimas</b><span><code>POST /login</code> → raktas → <code>Authorization: Bearer</code>, serveris jį tikrina Redis</span></div>
+      <div><b>Klaidos</b><span>standartiniai HTTP kodai: 400, 401, 403, 404</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Demo ───────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <h2>Demo</h2>
+  <div class="flow">
+    <div>Aukcionas<small>naujas, su nuotrauka</small></div><b>→</b>
+    <div>Statymai<small>du langai</small></div><b>→</b>
+    <div>Ataskaitos<small>ClickHouse</small></div><b>→</b>
+    <div>Pabaiga<small>sukuriamas užsakymas</small></div><b>→</b>
+    <div>Užsakymas<small>apmokėti, įvertinti</small></div>
+  </div>
+  <div class="who-drives" style="margin-bottom:auto">
+    <div><b>Langas A</b> · pardavėjas<br><code>user1@demo.lt</code></div>
+    <div><b>Langas B</b> · pirkėjas<br><code>user2@demo.lt</code></div>
+  </div>
+</section>
+
+
+</body>
+</html>
